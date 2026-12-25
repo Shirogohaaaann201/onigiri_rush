@@ -53,7 +53,7 @@
         weight: 25,
         prepLabel: '焼く',
         cookingLabel: '焼き中',
-        makeEmptyLabel: '鮭なし→焼く',
+        makeEmptyLabel: '上で焼く',
       },
       tenmusu: {
         id: 'tenmusu',
@@ -67,7 +67,7 @@
         weight: 20,
         prepLabel: '揚げる',
         cookingLabel: '揚げ中',
-        makeEmptyLabel: '天ぷら→揚げる',
+        makeEmptyLabel: '上で揚げる',
       },
     },
 
@@ -77,6 +77,7 @@
     TENMUSU_UNLOCK_TIME: 10,
     TENMUSU_END_GUARD_TIME: 8,
     MAX_SAME_PREP_ORDERS: 2,
+    EMPTY_BOARD_SPAWN_DELAY: 0.35,
 
     SCORE: {
       speedBonusPerSec: 10,
@@ -458,18 +459,22 @@
       ume: {
         btn: document.getElementById('btn-make-ume'),
         action: document.getElementById('make-action-ume'),
+        demand: document.getElementById('demand-ume'),
       },
       konbu: {
         btn: document.getElementById('btn-make-konbu'),
         action: document.getElementById('make-action-konbu'),
+        demand: document.getElementById('demand-konbu'),
       },
       salmon: {
         btn: document.getElementById('btn-make-salmon'),
         action: document.getElementById('make-action-salmon'),
+        demand: document.getElementById('demand-salmon'),
       },
       tenmusu: {
         btn: document.getElementById('btn-make-tenmusu'),
         action: document.getElementById('make-action-tenmusu'),
+        demand: document.getElementById('demand-tenmusu'),
       },
     },
   };
@@ -634,9 +639,10 @@
     const cfg = CONFIG.INGREDIENTS[type];
     if (!cfg) return;
 
-    // 仕込み具材で在庫0のときは仕込み開始を補助（仕様どおり）
+    // 仕込み具材で在庫0のときは仕込み開始を補助（上の仕込みボタンも強調）
     if (cfg.needsPrep && prepState[type].stocks.length === 0) {
       startPrepIngredient(type, true);
+      pulseClass(dom.prepItems[type].btn, 'is-done-flash', 320);
       return;
     }
 
@@ -1077,9 +1083,16 @@
       }
     }
 
-    // 空き枠の客補充
+    // 空き枠の客補充（全員さばききったら次の客を早めに呼ぶ）
     const phase = getCurrentPhase();
     let activeCount = customers.filter(Boolean).length;
+    if (activeCount === 0) {
+      let minIdx = 0;
+      for (let s = 1; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
+        if (slotSpawnTimers[s] < slotSpawnTimers[minIdx]) minIdx = s;
+      }
+      slotSpawnTimers[minIdx] = Math.min(slotSpawnTimers[minIdx], CONFIG.EMPTY_BOARD_SPAWN_DELAY);
+    }
     for (let s = 0; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
       if (customers[s]) continue;
       if (slotSpawnTimers[s] > 0) {
@@ -1297,14 +1310,27 @@
       dom.prepRice.progress.style.width = '0%';
     }
 
-    // 5. 鮭焼き網・天ぷら鍋
+    // 5. 現在ホームにいる客の未提供注文数を集計（注文連動ハイライト用）
+    const demandCounts = { ume: 0, konbu: 0, salmon: 0, tenmusu: 0 };
+    for (const c of customers) {
+      if (!c) continue;
+      for (const item of c.items) {
+        if (!item.served && demandCounts[item.type] !== undefined) {
+          demandCounts[item.type] += 1;
+        }
+      }
+    }
+
+    // 5b. 鮭焼き網・天ぷら鍋
     for (const type of CONFIG.PREP_INGREDIENTS) {
       const p = prepState[type];
       const cfg = CONFIG.INGREDIENTS[type];
       const ui = dom.prepItems[type];
+      const urgent = demandCounts[type] > 0 && p.stocks.length === 0 && !p.cooking;
       ui.stockText.textContent = `${p.stocks.length}/${cfg.maxStock}`;
       ui.btn.classList.toggle('is-cooking', p.cooking);
       ui.btn.classList.toggle('is-full', !p.cooking && p.stocks.length >= cfg.maxStock);
+      ui.btn.classList.toggle('is-urgent-prep', urgent);
 
       for (let i = 0; i < cfg.maxStock; i += 1) {
         const slot = ui.freshSlots[i];
@@ -1331,7 +1357,7 @@
         ui.actionText.textContent = `${cfg.cookingLabel} ${rem.toFixed(1)}s`;
         ui.progress.style.width = `${Math.min(100, (p.progress / cfg.prepTime) * 100).toFixed(1)}%`;
       } else if (p.stocks.length >= cfg.maxStock) {
-        ui.actionText.textContent = `在庫満タン`;
+        ui.actionText.textContent = `満タン`;
         ui.progress.style.width = '100%';
       } else {
         ui.actionText.textContent = `${cfg.prepLabel} (${cfg.prepTime}s)`;
@@ -1340,19 +1366,28 @@
     }
 
     // 6. 具材（握る）ボタン
+    const canMakeBase = riceState.count > 0 && workbenches.some((b) => b.state === 'empty');
     for (const key of CONFIG.INGREDIENT_ORDER) {
       const cfg = CONFIG.INGREDIENTS[key];
       const ui = dom.makeBtns[key];
+      const demand = demandCounts[key] || 0;
+      ui.btn.classList.toggle('is-ordered', demand > 0);
+      if (ui.demand) {
+        ui.demand.textContent = demand > 0 ? `注文×${demand}` : '';
+      }
+
       if (!cfg.needsPrep) {
         ui.action.textContent = `${cfg.name}を握る`;
         ui.btn.classList.remove('is-needs-prep', 'has-fresh');
+        ui.btn.classList.toggle('is-blocked', !canMakeBase);
       } else {
         const count = prepState[key].stocks.length;
         const freshCount = countFreshStocks(key);
         ui.btn.classList.toggle('is-needs-prep', count === 0);
         ui.btn.classList.toggle('has-fresh', freshCount > 0);
+        ui.btn.classList.toggle('is-blocked', count > 0 && !canMakeBase);
         if (count > 0) {
-          ui.action.textContent = `${cfg.name}を握る ×${count}`;
+          ui.action.textContent = `握る ×${count}`;
         } else {
           ui.action.textContent = cfg.makeEmptyLabel;
         }

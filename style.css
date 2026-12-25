@@ -810,11 +810,11 @@ button:focus-visible {
   text-align: center;
 }
 
-/* 作業台：握り中 */
+/* 作業台：握り中（フラットにして海苔待ちと明確に差別化） */
 .bench-slot[data-state="rolling"] .bench-main {
-  background: #fffdf7;
-  border: 2px solid var(--station-sky);
-  box-shadow: 0 3px 0 rgba(37, 99, 166, 0.22);
+  background: #f0f5fa;
+  border: 2px solid #7ea6d1;
+  box-shadow: none;
 }
 
 .bench-slot[data-state="rolling"] .bench-icon {
@@ -857,10 +857,11 @@ button:focus-visible {
   font-size: 10px;
 }
 
-/* 作業台：海苔巻き中 */
+/* 作業台：海苔巻き中（フラット・待ち中） */
 .bench-slot[data-state="wrapping"] .bench-main {
   background: #e9f5ee;
-  border: 2px solid var(--nori-green);
+  border: 2px solid #52b788;
+  box-shadow: none;
 }
 
 .bench-slot[data-state="wrapping"] .bench-icon {
@@ -874,11 +875,11 @@ button:focus-visible {
   color: var(--nori-green);
 }
 
-/* 作業台：作り置き */
+/* 作業台：作り置き（フラット・待機） */
 .bench-slot[data-state="stocked"] .bench-main {
   background: #e6f0ea;
-  border: 2px solid var(--nori-light);
-  box-shadow: 0 2px 0 rgba(27, 67, 50, 0.2);
+  border: 2px solid #74a38a;
+  box-shadow: none;
 }
 
 .bench-slot[data-state="stocked"] .bench-icon {
@@ -960,106 +961,109 @@ button:focus-visible {
   background: var(--nori-green);
 }
 
-/* ===== 3. 仕込みステーション（独立レーン） ===== */
-.prep-section {
-  flex: 0.88 1 0;
+/* ===== 3. 炊飯器（全幅・横長1本バー） ===== */
+.rice-section {
+  flex: 0 0 auto;
 }
 
-.prep-grid {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.prep-btn {
+.rice-bar-btn {
   position: relative;
-  min-height: 0;
-  background: var(--rice-white);
-  border: 2px solid #9c8f79;
-  border-radius: 11px;
-  padding: 5px 6px;
+  width: 100%;
+  min-height: 46px;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 3px;
-  text-align: left;
-  box-shadow: 0 3px 0 #b8ab95;
-  transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: var(--rice-white);
+  border: 2px solid var(--station-blue);
+  box-shadow: 0 3px 0 var(--station-blue-deep);
+  transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
-.prep-btn:active {
+.rice-bar-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #b8ab95;
+  box-shadow: 0 1px 0 var(--station-blue-deep);
 }
 
-.prep-btn.is-cooking {
-  background: #fff4df;
-  border-color: var(--warn-amber);
-  box-shadow: 0 3px 0 #c96a00;
+/* 炊飯中・満タンは影を消してフラットに沈める */
+.rice-bar-btn.is-cooking {
+  background: #f8eed8;
+  border-color: #d99b43;
+  box-shadow: none;
 }
 
-.prep-btn.is-cooking .progress-fill {
+.rice-bar-btn.is-cooking .progress-fill {
   background: var(--warn-amber);
 }
 
-.prep-btn.is-full {
-  background: #eef4f0;
-  border-color: var(--nori-light);
-  box-shadow: 0 2px 0 #74a38a;
+.rice-bar-btn.is-full {
+  background: #e9f0ec;
+  border-color: #88b09a;
+  box-shadow: none;
+  opacity: 0.85;
 }
 
-.prep-btn.is-low-alert {
-  border-color: var(--ume-red);
-  background: var(--danger-bg);
-  animation: pulseBox 0.55s infinite alternate;
+/* ご飯切れ／残り1は赤強調で即気づかせる */
+.rice-bar-btn.is-low-alert {
+  background: #fff0f0;
+  border: 2.5px solid var(--ume-red);
+  box-shadow: 0 3px 0 var(--ume-dark);
+  animation: urgentPulse 0.55s ease-in-out infinite alternate;
 }
 
-.prep-btn.is-error-flash {
+.rice-bar-btn.is-error-flash {
   animation: errorShake 0.28s ease;
   border-color: var(--ume-red);
 }
 
-.prep-btn.is-done-flash {
+.rice-bar-btn.is-done-flash {
   animation: cardFlashGood 0.35s ease;
 }
 
-.prep-top {
+.rice-left {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
-.prep-icon {
+.rice-icon {
   width: 30px;
   height: 30px;
   flex: 0 0 auto;
 }
 
-.prep-meta {
-  min-width: 0;
+.rice-meta {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: 1.05;
+  text-align: left;
 }
 
-.prep-name {
-  font-size: 11px;
-  font-weight: 900;
-  color: var(--ink);
-  white-space: nowrap;
+.rice-name {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-muted);
 }
 
-.prep-stock {
-  font-size: 13px;
+.rice-stock {
+  font-size: 15px;
   font-weight: 900;
   color: var(--station-blue);
   font-variant-numeric: tabular-nums;
 }
 
-.prep-btn.is-low-alert .prep-stock {
+.rice-bar-btn.is-low-alert .rice-stock {
   color: var(--ume-red);
+}
+
+.rice-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 /* ご飯6粒ドット */
@@ -1070,27 +1074,211 @@ button:focus-visible {
 }
 
 .stock-dots .dot {
-  height: 7px;
+  height: 9px;
   border-radius: 99px;
   background: #ddd5c5;
-  border: 1px solid #c2b8a3;
+  border: 1px solid #bfb39c;
 }
 
 .stock-dots .dot.is-filled {
   background: var(--rice-white);
   border-color: var(--nori-green);
-  box-shadow: inset 0 0 0 2px var(--nori-light);
+  box-shadow: inset 0 0 0 2.5px var(--nori-light);
+}
+
+.rice-progress-track {
+  height: 6px;
+}
+
+.rice-action-pill {
+  flex: 0 0 auto;
+  min-width: 72px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: var(--station-blue);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rice-bar-btn.is-low-alert .rice-action-pill {
+  background: var(--ume-red);
+}
+
+.rice-bar-btn.is-cooking .rice-action-pill {
+  background: var(--warn-amber);
+}
+
+.rice-bar-btn.is-full .rice-action-pill {
+  background: #6f9380;
+}
+
+/* ===== 4. 具材レーン（4列統一・鮭天むす縦親子） ===== */
+.ingredients-section {
+  flex: 1.48 1 0;
+}
+
+.ingredients-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.ing-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ing-col.is-instant .make-btn {
+  flex: 1 1 auto;
+}
+
+/* 鮭・天むすの縦親子コンテナ（同じ色枠で視線を1列にまとめる） */
+.ing-col.is-prep-unit {
+  gap: 4px;
+  padding: 3px;
+  border-radius: 13px;
+  border: 2px solid;
+}
+
+.unit-salmon {
+  background: rgba(217, 100, 44, 0.12);
+  border-color: rgba(217, 100, 44, 0.55);
+}
+
+.unit-tenmusu {
+  background: rgba(201, 138, 16, 0.13);
+  border-color: rgba(201, 138, 16, 0.6);
+}
+
+/* 上段：仕込みサブボタン（鮭・天むす専用） */
+.prep-sub-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  border-radius: 9px;
+  padding: 4px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  background: var(--rice-white);
+  border: 2px solid;
+  transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.prep-salmon {
+  border-color: #d9642c;
+  background: #fff4ec;
+  box-shadow: 0 3px 0 #963f16;
+}
+
+.prep-tenmusu {
+  border-color: #c98a10;
+  background: #fff9e6;
+  box-shadow: 0 3px 0 #8a5d07;
+}
+
+.prep-sub-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #6c584c;
+}
+
+/* 注文が来ているのに在庫0＆非仕込み中 → 強く強調 */
+.prep-sub-btn.is-urgent-prep {
+  background: #fff0e6;
+  border-color: var(--ume-red);
+  box-shadow: 0 3px 0 var(--ume-dark);
+  animation: urgentPulse 0.52s ease-in-out infinite alternate;
+}
+
+/* 仕込み中・満タンは影を消してフラットに沈める */
+.prep-sub-btn.is-cooking {
+  background: #f2e8d5;
+  border-color: #d49435;
+  box-shadow: none;
+  opacity: 0.92;
+}
+
+.prep-sub-btn.is-cooking .progress-fill {
+  background: var(--warn-amber);
+}
+
+.prep-sub-btn.is-full {
+  background: #e5eee8;
+  border-color: #84ab96;
+  box-shadow: none;
+  opacity: 0.72;
+}
+
+.prep-sub-btn.is-error-flash {
+  animation: errorShake 0.28s ease;
+  border-color: var(--ume-red);
+}
+
+.prep-sub-btn.is-done-flash {
+  animation: cardFlashGood 0.35s ease;
+}
+
+.prep-sub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.prep-sub-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.prep-sub-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.prep-sub-btn.is-urgent-prep .prep-sub-label {
+  color: var(--ume-red);
+}
+
+.prep-sub-btn.is-cooking .prep-sub-label {
+  color: #a15200;
+}
+
+.prep-sub-stock {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--station-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.prep-sub-progress {
+  height: 5px;
 }
 
 /* 鮭・天むす 2枠鮮度バー */
 .fresh-slots {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 4px;
+  gap: 3px;
 }
 
 .fresh-slot {
-  height: 7px;
+  height: 6px;
   border-radius: 99px;
   background: #ddd5c5;
   overflow: hidden;
@@ -1120,46 +1308,25 @@ button:focus-visible {
   background: #52b788;
 }
 
-.prep-action {
-  font-size: 9.5px;
-  font-weight: 800;
-  color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-}
-
-.prep-btn.is-cooking .prep-action {
-  color: #b45309;
-}
-
-/* ===== 4. 具材（握る）ボタンエリア ===== */
-.make-section {
-  flex: 0.95 1 0;
-}
-
-.make-grid {
+/* 下段：握るボタン（梅・昆布は縦1枚通し） */
+.ing-col.is-prep-unit .make-btn {
   flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
 }
 
 .make-btn {
   position: relative;
   min-height: 0;
-  border-radius: 12px;
+  width: 100%;
+  border-radius: 11px;
   background: var(--rice-white);
   border: 2.5px solid var(--nori-green);
-  padding: 4px 3px 5px;
+  padding: 5px 3px 5px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   box-shadow: 0 4px 0 #143326;
-  transition: transform 0.07s ease, box-shadow 0.07s ease, opacity 0.12s ease;
+  transition: transform 0.07s ease, box-shadow 0.07s ease, opacity 0.14s ease, background-color 0.14s ease;
 }
 
 .make-btn:active {
@@ -1183,17 +1350,95 @@ button:focus-visible {
 
 .make-salmon {
   border-color: #d9642c;
-  box-shadow: 0 4px 0 #963f16;
+  box-shadow: 0 3px 0 #963f16;
+}
+
+.make-salmon:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #963f16;
 }
 
 .make-tenmusu {
   border-color: #c98a10;
-  box-shadow: 0 4px 0 #8a5d07;
+  box-shadow: 0 3px 0 #8a5d07;
 }
 
+.make-tenmusu:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #8a5d07;
+}
+
+/* できたて在庫がある握るボタンを金色強調 */
+.make-btn.has-fresh {
+  background: linear-gradient(180deg, #fffdf0 0%, #fff0b3 100%);
+  border-color: var(--fresh-gold);
+}
+
+/* 注文が来ている具材（今すぐ押したい対象） */
+.make-btn.is-ordered:not(.is-needs-prep):not(.is-blocked) {
+  box-shadow: 0 0 0 2px rgba(18, 58, 99, 0.35), 0 4px 0 #123a63;
+}
+
+/* 注文数バッジ（見出しや下カードと重ならないようボタン内側上端に収める） */
+.order-demand-badge {
+  display: none;
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--station-blue);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 900;
+  padding: 1px 4px;
+  border-radius: 99px;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  z-index: 4;
+}
+
+.make-btn.is-ordered .order-demand-badge {
+  display: inline-block;
+}
+
+.make-btn.is-needs-prep .order-demand-badge {
+  background: var(--ume-red);
+}
+
+/* 即握りラベル（梅・昆布の大きなスペースを有効活用） */
+.instant-tag {
+  margin-top: 15px;
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--nori-green);
+  background: #dff3e8;
+  padding: 1px 6px;
+  border-radius: 99px;
+}
+
+/* 在庫0（鮭・天むす）→ 影なしフラット＋暗めにして上の仕込みへ視線誘導 */
 .make-btn.is-needs-prep {
-  background: #f5efe3;
+  background: #e6dfd3;
   border-style: dashed;
+  border-color: #aba08e;
+  box-shadow: none;
+  opacity: 0.62;
+}
+
+.make-btn.is-needs-prep .make-icon {
+  filter: grayscale(0.55);
+  opacity: 0.72;
+}
+
+.make-btn.is-needs-prep:active {
+  transform: none;
+  box-shadow: none;
+}
+
+/* ご飯不足・作業台満杯 → フラット＆やや控えめ */
+.make-btn.is-blocked:not(.is-needs-prep) {
+  box-shadow: none;
+  opacity: 0.68;
 }
 
 .make-btn.is-error-flash {
@@ -1202,16 +1447,16 @@ button:focus-visible {
 
 .make-pt {
   position: absolute;
-  top: 3px;
+  top: 4px;
   left: 4px;
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 900;
   color: var(--ink-muted);
 }
 
 .make-fresh-dot {
   position: absolute;
-  top: 2px;
+  top: 3px;
   right: 3px;
   width: 15px;
   height: 15px;
@@ -1233,7 +1478,11 @@ button:focus-visible {
 .make-icon {
   width: 38px;
   height: 38px;
-  margin-top: 7px;
+  margin-top: 13px;
+}
+
+.ing-col.is-instant .make-icon {
+  margin-top: 2px;
 }
 
 .make-name {
@@ -1284,6 +1533,12 @@ button:focus-visible {
   z-index: 15;
   pointer-events: none;
   animation: guideBounce 0.55s ease-in-out infinite alternate;
+}
+
+.prep-sub-btn > .guide-pointer {
+  bottom: 1px;
+  font-size: 8.5px;
+  padding: 1px 5px;
 }
 
 .is-guided {
@@ -1988,6 +2243,11 @@ button:focus-visible {
   50% { transform: scale(1.08); }
 }
 
+@keyframes urgentPulse {
+  from { box-shadow: 0 0 0 0 rgba(214, 40, 40, 0.2), 0 3px 0 var(--ume-dark); }
+  to { box-shadow: 0 0 0 4px rgba(214, 40, 40, 0.45), 0 3px 0 var(--ume-dark); }
+}
+
 /* ===== 小型スマホ（高さ700px以下：iPhone SE等） ===== */
 @media (max-height: 700px) {
   .noren-bar { height: 17px; }
@@ -2021,16 +2281,24 @@ button:focus-visible {
   .bench-name { font-size: 11px; }
   .bench-action { font-size: 9px; }
   .bench-trash { width: 22px; height: 22px; }
-  .prep-btn { padding: 4px 5px; gap: 2px; }
-  .prep-icon { width: 24px; height: 24px; }
-  .prep-name { font-size: 10px; }
-  .prep-stock { font-size: 11px; }
-  .stock-dots .dot, .fresh-slot { height: 6px; }
-  .prep-action { font-size: 8.5px; }
-  .progress-track { height: 5px; }
-  .make-btn { padding: 3px 2px 4px; }
-  .make-icon { width: 30px; height: 30px; margin-top: 6px; }
-  .make-name { font-size: 11.5px; }
+  .rice-bar-btn { min-height: 38px; padding: 4px 6px; gap: 6px; }
+  .rice-icon { width: 24px; height: 24px; }
+  .rice-stock { font-size: 13px; }
+  .stock-dots .dot { height: 7px; }
+  .rice-action-pill { min-width: 62px; padding: 4px 5px; font-size: 9.5px; }
+  .ingredients-section { flex: 1.42 1 0; }
+  .ing-col.is-prep-unit { padding: 2px; gap: 3px; }
+  .prep-sub-btn { padding: 3px 3px; gap: 2px; }
+  .prep-sub-icon { width: 17px; height: 17px; }
+  .prep-sub-label { font-size: 8px; }
+  .prep-sub-stock { font-size: 8.5px; }
+  .fresh-slot { height: 5px; }
+  .prep-sub-progress, .rice-progress-track, .progress-track { height: 4.5px; }
+  .make-btn { padding: 4px 2px 4px; }
+  .instant-tag { margin-top: 13px; font-size: 8px; }
+  .make-icon { width: 28px; height: 28px; margin-top: 11px; }
+  .ing-col.is-instant .make-icon { margin-top: 2px; }
+  .make-name { font-size: 11px; }
   .make-action { font-size: 8.5px; padding: 1.5px 1px; }
   .ad-placeholder { padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); }
   .ad-box { height: 50px; }
@@ -2055,8 +2323,10 @@ button:focus-visible {
   .customer-person-svg { width: 36px; height: 26px; }
   .customer-slot.is-double .customer-person-svg { height: 22px; }
   .bench-icon { width: 26px; height: 26px; margin-top: 5px; }
-  .make-icon { width: 25px; height: 25px; margin-top: 5px; }
-  .prep-icon { width: 20px; height: 20px; }
+  .rice-bar-btn { min-height: 34px; }
+  .rice-icon { width: 20px; height: 20px; }
+  .prep-sub-icon { width: 14px; height: 14px; }
+  .make-icon { width: 24px; height: 24px; margin-top: 3px; }
   .howto-viewport { min-height: 140px; }
 }
 
