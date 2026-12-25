@@ -1,0 +1,1595 @@
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * 調整用定数（バランス調整はここだけを変更すれば反映される）
+   * ========================================================= */
+  const CONFIG = {
+    GAME_DURATION: 90,
+    MAX_DT: 0.1,
+    STORAGE_BEST_KEY: 'onigiri_station_best_score',
+    CUSTOMER_SLOTS: 3,
+    CUSTOMER_AVATAR_COUNT: 4,
+
+    RICE: {
+      initial: 3,
+      max: 6,
+      cookTime: 4.0,
+      cookYield: 3,
+    },
+
+    WORKBENCH: {
+      count: 3,
+      rollTime: 1.2,
+      wrapTime: 0.6,
+    },
+
+    INGREDIENTS: {
+      ume: {
+        id: 'ume',
+        name: '梅',
+        icon: '#icon-ume',
+        baseScore: 300,
+        needsPrep: false,
+        weight: 30,
+      },
+      konbu: {
+        id: 'konbu',
+        name: '昆布',
+        icon: '#icon-konbu',
+        baseScore: 300,
+        needsPrep: false,
+        weight: 25,
+      },
+      salmon: {
+        id: 'salmon',
+        name: '鮭',
+        icon: '#icon-salmon',
+        baseScore: 500,
+        needsPrep: true,
+        prepTime: 4.0,
+        maxStock: 2,
+        freshWindow: 5.0,
+        weight: 25,
+        prepLabel: '焼く',
+        cookingLabel: '焼き中',
+        makeEmptyLabel: '鮭なし→焼く',
+      },
+      tenmusu: {
+        id: 'tenmusu',
+        name: '天むす',
+        icon: '#icon-tenmusu',
+        baseScore: 700,
+        needsPrep: true,
+        prepTime: 6.0,
+        maxStock: 2,
+        freshWindow: 5.0,
+        weight: 20,
+        prepLabel: '揚げる',
+        cookingLabel: '揚げ中',
+        makeEmptyLabel: '天ぷら→揚げる',
+      },
+    },
+
+    INGREDIENT_ORDER: ['ume', 'konbu', 'salmon', 'tenmusu'],
+    PREP_INGREDIENTS: ['salmon', 'tenmusu'],
+
+    TENMUSU_UNLOCK_TIME: 10,
+    TENMUSU_END_GUARD_TIME: 8,
+    MAX_SAME_PREP_ORDERS: 2,
+
+    SCORE: {
+      speedBonusPerSec: 10,
+      freshBonus: 100,
+      expirePenalty: 300,
+      comboStep: 0.1,
+      comboMaxMultiplier: 2.0,
+    },
+
+    PHASES: [
+      {
+        name: '準備運転',
+        start: 0,
+        end: 20,
+        maxCustomers: 2,
+        patienceBase: 25,
+        patienceJitter: 2,
+        spawnDelay: 1.5,
+        doubleOrderChance: 0,
+      },
+      {
+        name: '通勤タイム',
+        start: 20,
+        end: 50,
+        maxCustomers: 3,
+        patienceBase: 20,
+        patienceJitter: 2,
+        spawnDelay: 1.0,
+        doubleOrderChance: 0,
+      },
+      {
+        name: 'ラッシュ！',
+        start: 50,
+        end: 80,
+        maxCustomers: 3,
+        patienceBase: 16,
+        patienceJitter: 1.5,
+        spawnDelay: 0.7,
+        doubleOrderChance: 0.25,
+      },
+      {
+        name: '最終ラッシュ！',
+        start: 80,
+        end: 90,
+        maxCustomers: 3,
+        patienceBase: 14,
+        patienceJitter: 1.5,
+        spawnDelay: 0.5,
+        doubleOrderChance: 0.20,
+      },
+    ],
+
+    DOUBLE_ORDER_PATIENCE_BONUS: 3.5,
+
+    WARNINGS: {
+      rushAtRemaining: 30,
+      finalAtRemaining: 10,
+      customerWarnSec: 6,
+      customerDangerSec: 3,
+    },
+
+    TUTORIAL_MAX_ELAPSED: 30,
+    TOAST_HOLD_MS: 2200,
+    MOOD_HOLD_SEC: 0.85,
+  };
+
+  /* =========================================================
+   * Web Audio 効果音シンセ（外部音源ゼロ）
+   * ========================================================= */
+  const SoundFX = (() => {
+    let ctx = null;
+    let muted = false;
+
+    function ensureContext() {
+      if (muted) return null;
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        try {
+          ctx = new AudioCtx();
+        } catch {
+          return null;
+        }
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function tone({ freq, endFreq = null, type = 'sine', start = 0, duration = 0.12, gain = 0.16 }) {
+      const ac = ensureContext();
+      if (!ac) return;
+      const now = ac.currentTime + start;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+      }
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gain, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(g);
+      g.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    return {
+      unlock() {
+        ensureContext();
+      },
+      isMuted() {
+        return muted;
+      },
+      toggleMute() {
+        muted = !muted;
+        if (!muted) {
+          ensureContext();
+          tone({ freq: 660, duration: 0.07, gain: 0.1 });
+        }
+        return muted;
+      },
+      playRollStart() {
+        tone({ freq: 240, endFreq: 340, type: 'triangle', duration: 0.09, gain: 0.14 });
+      },
+      playWaitNori() {
+        tone({ freq: 587, type: 'sine', duration: 0.08, gain: 0.13 });
+        tone({ freq: 880, type: 'sine', start: 0.06, duration: 0.14, gain: 0.15 });
+      },
+      playWrapStart() {
+        tone({ freq: 420, endFreq: 210, type: 'square', duration: 0.06, gain: 0.05 });
+      },
+      playServe(combo, isFresh) {
+        const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+        const root = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
+        tone({ freq: root, type: 'triangle', duration: 0.11, gain: 0.16 });
+        tone({ freq: root * 1.25, type: 'triangle', start: 0.055, duration: 0.14, gain: 0.16 });
+        if (isFresh) {
+          tone({ freq: root * 1.5, type: 'sine', start: 0.1, duration: 0.22, gain: 0.14 });
+        }
+      },
+      playPrepStart() {
+        tone({ freq: 300, endFreq: 420, type: 'sawtooth', duration: 0.08, gain: 0.07 });
+      },
+      playPrepDone() {
+        tone({ freq: 740, type: 'sine', duration: 0.08, gain: 0.13 });
+        tone({ freq: 1110, type: 'sine', start: 0.07, duration: 0.16, gain: 0.13 });
+      },
+      playRiceStart() {
+        tone({ freq: 220, endFreq: 180, type: 'triangle', duration: 0.08, gain: 0.14 });
+        tone({ freq: 440, type: 'sine', start: 0.05, duration: 0.08, gain: 0.08 });
+      },
+      playRiceDone() {
+        tone({ freq: 523.25, type: 'triangle', duration: 0.1, gain: 0.14 });
+        tone({ freq: 659.25, type: 'triangle', start: 0.08, duration: 0.1, gain: 0.14 });
+        tone({ freq: 783.99, type: 'triangle', start: 0.16, duration: 0.18, gain: 0.16 });
+      },
+      playDiscard() {
+        tone({ freq: 240, endFreq: 90, type: 'sawtooth', duration: 0.16, gain: 0.1 });
+      },
+      playExpire() {
+        tone({ freq: 320, endFreq: 170, type: 'sawtooth', duration: 0.18, gain: 0.12 });
+        tone({ freq: 240, endFreq: 110, type: 'sawtooth', start: 0.12, duration: 0.22, gain: 0.12 });
+      },
+      playError() {
+        tone({ freq: 190, endFreq: 150, type: 'square', duration: 0.07, gain: 0.06 });
+      },
+      playBell(isFinal) {
+        const count = isFinal ? 4 : 3;
+        const baseFreq = isFinal ? 1318.5 : 1046.5;
+        for (let i = 0; i < count; i += 1) {
+          tone({ freq: baseFreq, type: 'sine', start: i * 0.16, duration: 0.18, gain: 0.14 });
+          tone({ freq: baseFreq * 1.5, type: 'triangle', start: i * 0.16, duration: 0.14, gain: 0.06 });
+        }
+      },
+      playFinish() {
+        tone({ freq: 523.25, type: 'triangle', duration: 0.16, gain: 0.14 });
+        tone({ freq: 659.25, type: 'triangle', start: 0.12, duration: 0.16, gain: 0.14 });
+        tone({ freq: 783.99, type: 'triangle', start: 0.24, duration: 0.18, gain: 0.14 });
+        tone({ freq: 1046.5, type: 'triangle', start: 0.36, duration: 0.36, gain: 0.16 });
+      },
+    };
+  })();
+
+  /* =========================================================
+   * 状態（SPECに従い役割ごとに分離）
+   * ========================================================= */
+  const gameState = {
+    screen: 'start',
+    elapsed: 0,
+    remaining: CONFIG.GAME_DURATION,
+    lastTimestamp: null,
+    rafId: null,
+    warned30: false,
+    warned10: false,
+    isFirstPlay: false,
+    didPrepOnce: false,
+    spawnedTotal: 0,
+    nextCustomerId: 1,
+    mood: 'normal',
+    moodTimer: 0,
+  };
+
+  let customers = [null, null, null];
+  let slotSpawnTimers = [0, 0, 0];
+
+  let workbenches = createInitialWorkbenches();
+  let riceState = createInitialRice();
+  let prepState = createInitialPrep();
+
+  const scoreState = {
+    score: 0,
+    servedCount: 0,
+    expiredCount: 0,
+    combo: 0,
+    maxCombo: 0,
+    bestScore: loadBestScore(),
+    isNewBest: false,
+  };
+
+  function createInitialWorkbenches() {
+    return Array.from({ length: CONFIG.WORKBENCH.count }, () => ({
+      state: 'empty', // empty | rolling | wait_nori | wrapping | stocked
+      type: null,
+      progress: 0,
+      duration: 0,
+      isFresh: false,
+      stockedAt: 0,
+    }));
+  }
+
+  function createInitialRice() {
+    return {
+      count: CONFIG.RICE.initial,
+      cooking: false,
+      progress: 0,
+    };
+  }
+
+  function createInitialPrep() {
+    return {
+      salmon: { stocks: [], cooking: false, progress: 0 },
+      tenmusu: { stocks: [], cooking: false, progress: 0 },
+    };
+  }
+
+  /* =========================================================
+   * localStorage（自己ベストのみ保存）
+   * ========================================================= */
+  function loadBestScore() {
+    try {
+      const raw = window.localStorage.getItem(CONFIG.STORAGE_BEST_KEY);
+      if (raw === null) return null;
+      const num = Number(raw);
+      return Number.isFinite(num) && num >= 0 ? Math.floor(num) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveBestScore(value) {
+    try {
+      window.localStorage.setItem(CONFIG.STORAGE_BEST_KEY, String(Math.floor(value)));
+    } catch {
+      // ストレージ無効環境でもゲーム進行を止めない
+    }
+  }
+
+  /* =========================================================
+   * DOM参照キャッシュ（毎フレーム再取得・innerHTML再生成を防止）
+   * ========================================================= */
+  const dom = {
+    app: document.getElementById('app'),
+    okomeBadge: document.getElementById('okome-badge'),
+    hudTimeBox: document.getElementById('hud-time-box'),
+    hudTime: document.getElementById('hud-time'),
+    hudScore: document.getElementById('hud-score'),
+    hudComboBox: document.getElementById('hud-combo-box'),
+    hudCombo: document.getElementById('hud-combo'),
+    hudComboCount: document.getElementById('hud-combo-count'),
+    btnMute: document.getElementById('btn-mute'),
+    muteIcon: document.getElementById('mute-icon'),
+    btnPause: document.getElementById('btn-pause'),
+    bannerToast: document.getElementById('banner-toast'),
+    phaseBadge: document.getElementById('phase-badge'),
+    workbenchesSection: document.getElementById('workbenches-section'),
+
+    screenStart: document.getElementById('screen-start'),
+    screenPause: document.getElementById('screen-pause'),
+    screenResult: document.getElementById('screen-result'),
+    startBestValue: document.getElementById('start-best-value'),
+    btnStart: document.getElementById('btn-start'),
+    howtoViewport: document.getElementById('howto-viewport'),
+    howtoPageNum: document.getElementById('howto-page-num'),
+    howtoPages: Array.from(document.querySelectorAll('.howto-page')),
+    howtoDots: Array.from(document.querySelectorAll('.howto-dot')),
+    btnHowtoPrev: document.getElementById('btn-howto-prev'),
+    btnHowtoNext: document.getElementById('btn-howto-next'),
+    btnResume: document.getElementById('btn-resume'),
+    btnPauseRetry: document.getElementById('btn-pause-retry'),
+    btnPauseTitle: document.getElementById('btn-pause-title'),
+    btnRetry: document.getElementById('btn-retry'),
+    btnResultTitle: document.getElementById('btn-result-title'),
+
+    resultBadge: document.getElementById('result-badge'),
+    resultScore: document.getElementById('result-score'),
+    resultBest: document.getElementById('result-best'),
+    resultServed: document.getElementById('result-served'),
+    resultExpired: document.getElementById('result-expired'),
+    resultMaxCombo: document.getElementById('result-max-combo'),
+    resultComment: document.getElementById('result-comment'),
+    newBestTag: document.getElementById('new-best-tag'),
+
+    customerSlots: [0, 1, 2].map((i) => {
+      const root = document.getElementById(`customer-slot-${i}`);
+      const chips = Array.from(root.querySelectorAll('.order-chip')).map((chip) => ({
+        root: chip,
+        use: chip.querySelector('use'),
+        name: chip.querySelector('.order-name'),
+      }));
+      return {
+        root,
+        avatarUse: root.querySelector('.customer-person-svg use'),
+        chips,
+        patienceFill: root.querySelector('.patience-fill'),
+        patienceSec: root.querySelector('.patience-sec'),
+        popupLayer: root.querySelector('.popup-layer'),
+      };
+    }),
+
+    benches: [0, 1, 2].map((i) => {
+      const root = document.getElementById(`bench-slot-${i}`);
+      return {
+        root,
+        main: root.querySelector('.bench-main'),
+        trash: root.querySelector('.bench-trash'),
+        use: root.querySelector('.bench-icon use'),
+        name: root.querySelector('.bench-name'),
+        action: root.querySelector('.bench-action'),
+        progress: root.querySelector('.progress-fill'),
+      };
+    }),
+
+    prepRice: {
+      btn: document.getElementById('btn-prep-rice'),
+      stockText: document.getElementById('rice-stock-text'),
+      dots: Array.from(document.querySelectorAll('#rice-dots .dot')),
+      actionText: document.getElementById('rice-action-text'),
+      progress: document.getElementById('rice-progress'),
+    },
+
+    prepItems: {
+      salmon: {
+        btn: document.getElementById('btn-prep-salmon'),
+        stockText: document.getElementById('salmon-stock-text'),
+        freshSlots: Array.from(document.querySelectorAll('#salmon-fresh-slots .fresh-slot')).map((el) => ({
+          root: el,
+          fill: el.querySelector('.fresh-fill'),
+        })),
+        actionText: document.getElementById('salmon-action-text'),
+        progress: document.getElementById('salmon-progress'),
+      },
+      tenmusu: {
+        btn: document.getElementById('btn-prep-tenmusu'),
+        stockText: document.getElementById('tenmusu-stock-text'),
+        freshSlots: Array.from(document.querySelectorAll('#tenmusu-fresh-slots .fresh-slot')).map((el) => ({
+          root: el,
+          fill: el.querySelector('.fresh-fill'),
+        })),
+        actionText: document.getElementById('tenmusu-action-text'),
+        progress: document.getElementById('tenmusu-progress'),
+      },
+    },
+
+    makeBtns: {
+      ume: {
+        btn: document.getElementById('btn-make-ume'),
+        action: document.getElementById('make-action-ume'),
+      },
+      konbu: {
+        btn: document.getElementById('btn-make-konbu'),
+        action: document.getElementById('make-action-konbu'),
+      },
+      salmon: {
+        btn: document.getElementById('btn-make-salmon'),
+        action: document.getElementById('make-action-salmon'),
+      },
+      tenmusu: {
+        btn: document.getElementById('btn-make-tenmusu'),
+        action: document.getElementById('make-action-tenmusu'),
+      },
+    },
+  };
+
+  /* =========================================================
+   * ユーティリティ & 演出フィードバック
+   * ========================================================= */
+  let toastTimer = null;
+
+  function showToast(text, kind = 'info', durationMs = CONFIG.TOAST_HOLD_MS) {
+    dom.bannerToast.textContent = text;
+    dom.bannerToast.dataset.kind = kind;
+    dom.bannerToast.classList.remove('is-pop');
+    void dom.bannerToast.offsetWidth;
+    dom.bannerToast.classList.add('is-pop');
+    if (toastTimer) clearTimeout(toastTimer);
+    if (durationMs > 0) {
+      toastTimer = setTimeout(() => {
+        if (gameState.screen === 'playing') {
+          dom.bannerToast.textContent = getDefaultBannerText();
+          dom.bannerToast.dataset.kind = 'info';
+        }
+      }, durationMs);
+    }
+  }
+
+  function getDefaultBannerText() {
+    if (gameState.remaining <= 10) return '発車間際！全速力で握ろう！';
+    if (gameState.remaining <= 30) return 'ラッシュ中！仕込みを先回り！';
+    return '仕込みを回して発車前に提供しよう！';
+  }
+
+  function setMood(mood, duration = CONFIG.MOOD_HOLD_SEC) {
+    gameState.mood = mood;
+    gameState.moodTimer = duration;
+    dom.okomeBadge.dataset.mood = mood;
+  }
+
+  function pulseClass(el, className, durationMs = 340) {
+    el.classList.remove(className);
+    void el.offsetWidth;
+    el.classList.add(className);
+    setTimeout(() => el.classList.remove(className), durationMs);
+  }
+
+  function spawnPopup(slotIndex, text, variant = 'good') {
+    const slot = dom.customerSlots[slotIndex];
+    if (!slot) return;
+    const pop = document.createElement('div');
+    pop.className = 'float-pop';
+    if (variant === 'fresh') pop.classList.add('is-fresh');
+    if (variant === 'bad') pop.classList.add('is-bad');
+    pop.textContent = text;
+    slot.popupLayer.appendChild(pop);
+    setTimeout(() => pop.remove(), 900);
+  }
+
+  function getCurrentPhase(elapsed = gameState.elapsed) {
+    for (let i = CONFIG.PHASES.length - 1; i >= 0; i -= 1) {
+      if (elapsed >= CONFIG.PHASES[i].start) {
+        return CONFIG.PHASES[i];
+      }
+    }
+    return CONFIG.PHASES[0];
+  }
+
+  function getComboMultiplier(comboCount) {
+    const steps = Math.min(Math.round((CONFIG.SCORE.comboMaxMultiplier - 1) / CONFIG.SCORE.comboStep), comboCount);
+    return (10 + steps) / 10;
+  }
+
+  function isStockFresh(timestamp) {
+    return (gameState.elapsed - timestamp) <= CONFIG.INGREDIENTS.salmon.freshWindow;
+  }
+
+  function countFreshStocks(type) {
+    const cfg = CONFIG.INGREDIENTS[type];
+    const p = prepState[type];
+    if (!p) return 0;
+    return p.stocks.filter((t) => gameState.elapsed - t <= cfg.freshWindow).length;
+  }
+
+  /* =========================================================
+   * 仕込みロジック（炊飯器・鮭焼き網・天ぷら鍋）
+   * ========================================================= */
+  function startPrepRice() {
+    if (gameState.screen !== 'playing') return;
+    if (riceState.cooking) {
+      pulseClass(dom.prepRice.btn, 'is-error-flash', 300);
+      SoundFX.playError();
+      showToast('いま炊飯中です！少し待ってね', 'warn', 1300);
+      return;
+    }
+    if (riceState.count >= CONFIG.RICE.max) {
+      pulseClass(dom.prepRice.btn, 'is-error-flash', 300);
+      SoundFX.playError();
+      showToast('ご飯は満タン（6個分）です！', 'warn', 1300);
+      return;
+    }
+    riceState.cooking = true;
+    riceState.progress = 0;
+    gameState.didPrepOnce = true;
+    SoundFX.playRiceStart();
+    showToast(`ご飯を炊き始めた！（${CONFIG.RICE.cookTime}秒で+${CONFIG.RICE.cookYield}）`, 'good', 1500);
+  }
+
+  function startPrepIngredient(type, fromMakeFallback = false) {
+    if (gameState.screen !== 'playing') return false;
+    const cfg = CONFIG.INGREDIENTS[type];
+    const p = prepState[type];
+    const ui = dom.prepItems[type];
+    if (!cfg || !p || !cfg.needsPrep) return false;
+
+    if (p.cooking) {
+      pulseClass(ui.btn, 'is-error-flash', 300);
+      SoundFX.playError();
+      showToast(`${cfg.name}は${cfg.cookingLabel}！`, 'warn', 1300);
+      return false;
+    }
+    if (p.stocks.length >= cfg.maxStock) {
+      pulseClass(ui.btn, 'is-error-flash', 300);
+      SoundFX.playError();
+      showToast(`${cfg.name}の在庫は満タン（最大${cfg.maxStock}）です`, 'warn', 1300);
+      return false;
+    }
+
+    p.cooking = true;
+    p.progress = 0;
+    gameState.didPrepOnce = true;
+    SoundFX.playPrepStart();
+    showToast(
+      fromMakeFallback
+        ? `${cfg.name}在庫なし→仕込み開始！（${cfg.prepTime}秒）`
+        : `${cfg.name}を仕込み中！（${cfg.prepTime}秒）`,
+      'good',
+      1500
+    );
+    return true;
+  }
+
+  function consumePrepStock(type) {
+    const cfg = CONFIG.INGREDIENTS[type];
+    const p = prepState[type];
+    if (!p || p.stocks.length === 0) return { ok: false, isFresh: false };
+
+    // できたて有効な在庫があればそのうち最も古いものから消費してボーナスを活かす
+    const freshIdx = p.stocks.findIndex((t) => gameState.elapsed - t <= cfg.freshWindow);
+    if (freshIdx !== -1) {
+      p.stocks.splice(freshIdx, 1);
+      return { ok: true, isFresh: true };
+    }
+    // なければ先頭（FIFO）を消費
+    p.stocks.shift();
+    return { ok: true, isFresh: false };
+  }
+
+  /* =========================================================
+   * 握る・海苔を巻く・廃棄ロジック
+   * ========================================================= */
+  function handleMakeButton(type) {
+    if (gameState.screen !== 'playing') return;
+    const cfg = CONFIG.INGREDIENTS[type];
+    if (!cfg) return;
+
+    // 仕込み具材で在庫0のときは仕込み開始を補助（仕様どおり）
+    if (cfg.needsPrep && prepState[type].stocks.length === 0) {
+      startPrepIngredient(type, true);
+      return;
+    }
+
+    // ご飯不足
+    if (riceState.count <= 0) {
+      pulseClass(dom.makeBtns[type].btn, 'is-error-flash', 300);
+      pulseClass(dom.prepRice.btn, 'is-error-flash', 320);
+      SoundFX.playError();
+      setMood('panic', 0.9);
+      showToast('ご飯がない！炊飯器をタップ！', 'error', 1600);
+      return;
+    }
+
+    // 空き作業台チェック
+    const emptyIdx = workbenches.findIndex((b) => b.state === 'empty');
+    if (emptyIdx === -1) {
+      pulseClass(dom.makeBtns[type].btn, 'is-error-flash', 300);
+      pulseClass(dom.workbenchesSection, 'is-full-flash', 320);
+      SoundFX.playError();
+      setMood('panic', 0.9);
+      showToast('作業台がいっぱい！海苔を巻くか廃棄して！', 'error', 1700);
+      return;
+    }
+
+    // 在庫を同期的に消費して連打でのマイナス在庫を防ぐ
+    let isFresh = false;
+    if (cfg.needsPrep) {
+      const consumed = consumePrepStock(type);
+      if (!consumed.ok) {
+        startPrepIngredient(type, true);
+        return;
+      }
+      isFresh = consumed.isFresh;
+    }
+    riceState.count -= 1;
+
+    const bench = workbenches[emptyIdx];
+    bench.state = 'rolling';
+    bench.type = type;
+    bench.progress = 0;
+    bench.duration = CONFIG.WORKBENCH.rollTime;
+    bench.isFresh = isFresh;
+    bench.stockedAt = 0;
+
+    SoundFX.playRollStart();
+    if (isFresh) {
+      showToast(`できたて${cfg.name}を握り中！`, 'good', 1200);
+    }
+    renderFrame();
+  }
+
+  function handleBenchTap(index) {
+    if (gameState.screen !== 'playing') return;
+    const bench = workbenches[index];
+    if (!bench) return;
+
+    if (bench.state === 'wait_nori') {
+      bench.state = 'wrapping';
+      bench.progress = 0;
+      bench.duration = CONFIG.WORKBENCH.wrapTime;
+      SoundFX.playWrapStart();
+      renderFrame();
+    } else if (bench.state === 'stocked') {
+      // 該当客がまだいない作り置きをタップした場合、軽い案内
+      const cfg = CONFIG.INGREDIENTS[bench.type];
+      showToast(`${cfg.name}は作り置き中（客が来ると自動提供）`, 'info', 1300);
+    }
+  }
+
+  function handleBenchDiscard(index, event) {
+    event.stopPropagation();
+    if (gameState.screen !== 'playing') return;
+    const bench = workbenches[index];
+    if (!bench) return;
+
+    // 握り中・海苔待ち・作り置きを廃棄可能（海苔巻き中は誤爆防止で除外）
+    if (bench.state !== 'rolling' && bench.state !== 'wait_nori' && bench.state !== 'stocked') {
+      return;
+    }
+
+    const oldTypeName = CONFIG.INGREDIENTS[bench.type]?.name || 'おにぎり';
+    bench.state = 'empty';
+    bench.type = null;
+    bench.progress = 0;
+    bench.duration = 0;
+    bench.isFresh = false;
+    bench.stockedAt = 0;
+
+    if (scoreState.combo > 0) {
+      scoreState.combo = 0;
+      showToast(`${oldTypeName}を廃棄…コンボが切れた！`, 'error', 1800);
+    } else {
+      showToast(`${oldTypeName}を廃棄しました`, 'warn', 1400);
+    }
+    SoundFX.playDiscard();
+    setMood('shock', 0.9);
+    renderFrame();
+  }
+
+  /* =========================================================
+   * 提供・作り置き・スコア計算
+   * ========================================================= */
+  function findBestCustomerFor(type) {
+    let best = null;
+    for (let s = 0; s < customers.length; s += 1) {
+      const c = customers[s];
+      if (!c) continue;
+      const itemIdx = c.items.findIndex((item) => !item.served && item.type === type);
+      if (itemIdx === -1) continue;
+      if (!best || c.timeLeft < best.timeLeft) {
+        best = { slot: s, itemIdx, timeLeft: c.timeLeft };
+      }
+    }
+    return best;
+  }
+
+  function serveToCustomer(slotIdx, itemIdx, type, isFresh, fromStock) {
+    const c = customers[slotIdx];
+    if (!c) return false;
+    const item = c.items[itemIdx];
+    if (!item || item.served) return false;
+
+    const cfg = CONFIG.INGREDIENTS[type];
+    const mult = getComboMultiplier(scoreState.combo);
+    const speedBonus = Math.floor(Math.max(0, c.timeLeft)) * CONFIG.SCORE.speedBonusPerSec;
+    const freshBonus = (isFresh && !fromStock) ? CONFIG.SCORE.freshBonus : 0;
+    const gained = Math.floor((cfg.baseScore + speedBonus + freshBonus) * mult);
+
+    item.served = true;
+    scoreState.score += gained;
+    scoreState.servedCount += 1;
+    scoreState.combo += 1;
+    if (scoreState.combo > scoreState.maxCombo) {
+      scoreState.maxCombo = scoreState.combo;
+    }
+
+    SoundFX.playServe(scoreState.combo, freshBonus > 0);
+    setMood('happy', 0.75);
+    pulseClass(dom.customerSlots[slotIdx].root, 'is-served-flash', 320);
+    pulseClass(dom.hudComboBox, 'hud-combo-bump', 240);
+
+    const popLabel = freshBonus > 0
+      ? `できたて! +${gained}`
+      : fromStock
+        ? `即提供! +${gained}`
+        : `+${gained}`;
+    spawnPopup(slotIdx, popLabel, freshBonus > 0 ? 'fresh' : 'good');
+
+    if (freshBonus > 0) {
+      showToast(`${cfg.name}できたて提供！+${gained}点`, 'good', 1500);
+    } else if (fromStock) {
+      showToast(`作り置き${cfg.name}をスピード提供！+${gained}点`, 'good', 1500);
+    } else if (scoreState.combo >= 5 && scoreState.combo % 5 === 0) {
+      showToast(`${scoreState.combo}連続コンボ！倍率×${getComboMultiplier(scoreState.combo).toFixed(1)}`, 'good', 1700);
+    }
+
+    // 客の全注文が完了したら退店→次客タイマー設定
+    const allServed = c.items.every((it) => it.served);
+    if (allServed) {
+      customers[slotIdx] = null;
+      slotSpawnTimers[slotIdx] = getCurrentPhase().spawnDelay;
+    }
+    return true;
+  }
+
+  function completeWrapping(benchIdx) {
+    const bench = workbenches[benchIdx];
+    const type = bench.type;
+    const target = findBestCustomerFor(type);
+
+    if (target) {
+      const ok = serveToCustomer(target.slot, target.itemIdx, type, bench.isFresh, false);
+      if (ok) {
+        bench.state = 'empty';
+        bench.type = null;
+        bench.progress = 0;
+        bench.duration = 0;
+        bench.isFresh = false;
+        bench.stockedAt = 0;
+        return;
+      }
+    }
+
+    // 該当客がいなければ作業台に作り置きとして残す（冷めるためできたては解除）
+    bench.state = 'stocked';
+    bench.progress = 1;
+    bench.duration = 0;
+    bench.isFresh = false;
+    bench.stockedAt = gameState.elapsed;
+    showToast(`${CONFIG.INGREDIENTS[type].name}を作り置きしました`, 'info', 1400);
+  }
+
+  function tryAutoServeStocked() {
+    // 作り置きを古い順に見て、注文と一致すれば自動提供
+    const stockedIndices = workbenches
+      .map((b, idx) => ({ idx, b }))
+      .filter(({ b }) => b.state === 'stocked')
+      .sort((a, b) => a.b.stockedAt - b.b.stockedAt);
+
+    for (const { idx, b } of stockedIndices) {
+      const target = findBestCustomerFor(b.type);
+      if (!target) continue;
+      if (serveToCustomer(target.slot, target.itemIdx, b.type, false, true)) {
+        b.state = 'empty';
+        b.type = null;
+        b.progress = 0;
+        b.duration = 0;
+        b.isFresh = false;
+        b.stockedAt = 0;
+      }
+    }
+  }
+
+  /* =========================================================
+   * 客の生成・抽選（偏り防止・2個注文制御）
+   * ========================================================= */
+  function countActivePendingOrders(type) {
+    let count = 0;
+    for (const c of customers) {
+      if (!c) continue;
+      for (const item of c.items) {
+        if (!item.served && item.type === type) count += 1;
+      }
+    }
+    return count;
+  }
+
+  function pickWeightedIngredient(candidates) {
+    const total = candidates.reduce((sum, key) => sum + CONFIG.INGREDIENTS[key].weight, 0);
+    let r = Math.random() * total;
+    for (const key of candidates) {
+      r -= CONFIG.INGREDIENTS[key].weight;
+      if (r <= 0) return key;
+    }
+    return candidates[0];
+  }
+
+  function getAllowedIngredients({ allowPrep = true } = {}) {
+    let keys = CONFIG.INGREDIENT_ORDER.slice();
+
+    if (!allowPrep) {
+      return keys.filter((k) => !CONFIG.INGREDIENTS[k].needsPrep);
+    }
+
+    // 開始10秒は天むすを出さない
+    if (gameState.elapsed < CONFIG.TENMUSU_UNLOCK_TIME) {
+      keys = keys.filter((k) => k !== 'tenmusu');
+    }
+
+    // 残り8秒以下で在庫0かつ仕込み中でない天むすは新規に出さない
+    if (
+      gameState.remaining <= CONFIG.TENMUSU_END_GUARD_TIME &&
+      prepState.tenmusu.stocks.length === 0 &&
+      !prepState.tenmusu.cooking
+    ) {
+      keys = keys.filter((k) => k !== 'tenmusu');
+    }
+
+    // 同じ仕込み具材が盤面に3個以上並ばないよう制限
+    for (const pKey of CONFIG.PREP_INGREDIENTS) {
+      if (countActivePendingOrders(pKey) >= CONFIG.MAX_SAME_PREP_ORDERS) {
+        keys = keys.filter((k) => k !== pKey);
+      }
+    }
+
+    return keys.length > 0 ? keys : ['ume', 'konbu'];
+  }
+
+  function spawnCustomer(slotIdx) {
+    const phase = getCurrentPhase();
+    gameState.spawnedTotal += 1;
+
+    let items = [];
+    // 初回プレイの最初の2人は理解しやすい順に出す
+    if (gameState.isFirstPlay && gameState.spawnedTotal === 1) {
+      items = [{ type: Math.random() < 0.5 ? 'ume' : 'konbu', served: false }];
+    } else if (gameState.isFirstPlay && gameState.spawnedTotal === 2) {
+      items = [{ type: 'salmon', served: false }];
+    } else {
+      const firstCandidates = getAllowedIngredients({ allowPrep: true });
+      const firstType = pickWeightedIngredient(firstCandidates);
+      items.push({ type: firstType, served: false });
+
+      if (phase.doubleOrderChance > 0 && Math.random() < phase.doubleOrderChance) {
+        // 仕込み具材2個同時は避けて理不尽詰まりを防止
+        const allowSecondPrep = !CONFIG.INGREDIENTS[firstType].needsPrep;
+        const secondCandidates = getAllowedIngredients({ allowPrep: allowSecondPrep });
+        const secondType = pickWeightedIngredient(secondCandidates);
+        items.push({ type: secondType, served: false });
+      }
+    }
+
+    const jitter = (Math.random() * 2 - 1) * phase.patienceJitter;
+    let maxTime = Math.max(10, phase.patienceBase + jitter);
+    if (items.length === 2) {
+      maxTime += CONFIG.DOUBLE_ORDER_PATIENCE_BONUS;
+    }
+
+    // 他スロットと被りにくい乗客アバターを選ぶ
+    const usedAvatars = new Set(customers.filter(Boolean).map((c) => c.avatarId));
+    const avatarCandidates = [];
+    for (let a = 0; a < CONFIG.CUSTOMER_AVATAR_COUNT; a += 1) {
+      if (!usedAvatars.has(a)) avatarCandidates.push(a);
+    }
+    const avatarPool = avatarCandidates.length > 0
+      ? avatarCandidates
+      : Array.from({ length: CONFIG.CUSTOMER_AVATAR_COUNT }, (_, a) => a);
+    const avatarId = avatarPool[Math.floor(Math.random() * avatarPool.length)];
+
+    customers[slotIdx] = {
+      id: gameState.nextCustomerId += 1,
+      avatarId,
+      items,
+      maxTime,
+      timeLeft: maxTime,
+      dangerWarned: false,
+    };
+
+    // 作り置きがあれば即座に自動提供
+    tryAutoServeStocked();
+  }
+
+  function expireCustomer(slotIdx) {
+    customers[slotIdx] = null;
+    slotSpawnTimers[slotIdx] = getCurrentPhase().spawnDelay;
+
+    scoreState.score = Math.max(0, scoreState.score - CONFIG.SCORE.expirePenalty);
+    scoreState.expiredCount += 1;
+    scoreState.combo = 0;
+
+    SoundFX.playExpire();
+    setMood('shock', 1.1);
+    pulseClass(dom.customerSlots[slotIdx].root, 'is-expire-flash', 420);
+    spawnPopup(slotIdx, `発車! -${CONFIG.SCORE.expirePenalty}`, 'bad');
+    showToast(`電車が発車！-${CONFIG.SCORE.expirePenalty}点・コンボ終了`, 'error', 2000);
+  }
+
+  /* =========================================================
+   * ゲーム更新ループ（実時刻差分・フレームレート非依存）
+   * ========================================================= */
+  function stepSimulation(dt) {
+    gameState.elapsed += dt;
+    gameState.remaining = Math.max(0, CONFIG.GAME_DURATION - gameState.elapsed);
+
+    // 残り時間の節目合図（30秒・10秒）
+    if (!gameState.warned30 && gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining) {
+      gameState.warned30 = true;
+      SoundFX.playBell(false);
+      showToast('♪ 残り30秒！ラッシュ開始！', 'rush', 2600);
+      setMood('panic', 1.2);
+    }
+    if (!gameState.warned10 && gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining) {
+      gameState.warned10 = true;
+      SoundFX.playBell(true);
+      showToast('♪ 残り10秒！最終発車ベル！', 'rush', 2600);
+      setMood('panic', 1.5);
+    }
+
+    // 90秒ちょうどで終了（その瞬間の客の時間切れ減点は発生させない）
+    if (gameState.remaining <= 0) {
+      finishGame();
+      return;
+    }
+
+    // 店員の表情復帰
+    if (gameState.moodTimer > 0) {
+      gameState.moodTimer -= dt;
+      if (gameState.moodTimer <= 0) {
+        const hasDanger = customers.some((c) => c && c.timeLeft <= CONFIG.WARNINGS.customerDangerSec);
+        gameState.mood = hasDanger ? 'panic' : 'normal';
+        dom.okomeBadge.dataset.mood = gameState.mood;
+      }
+    }
+
+    // 炊飯器の進行
+    if (riceState.cooking) {
+      riceState.progress += dt;
+      if (riceState.progress >= CONFIG.RICE.cookTime) {
+        riceState.cooking = false;
+        riceState.progress = 0;
+        riceState.count = Math.min(CONFIG.RICE.max, riceState.count + CONFIG.RICE.cookYield);
+        SoundFX.playRiceDone();
+        pulseClass(dom.prepRice.btn, 'is-done-flash', 380);
+        showToast(`ご飯が炊けた！（在庫 ${riceState.count}/${CONFIG.RICE.max}）`, 'good', 1400);
+      }
+    }
+
+    // 鮭・天むす仕込みの進行
+    for (const type of CONFIG.PREP_INGREDIENTS) {
+      const p = prepState[type];
+      const cfg = CONFIG.INGREDIENTS[type];
+      if (!p.cooking) continue;
+      p.progress += dt;
+      if (p.progress >= cfg.prepTime) {
+        p.cooking = false;
+        p.progress = 0;
+        if (p.stocks.length < cfg.maxStock) {
+          p.stocks.push(gameState.elapsed);
+        }
+        SoundFX.playPrepDone();
+        pulseClass(dom.prepItems[type].btn, 'is-done-flash', 380);
+        showToast(`${cfg.name}ができたて！5秒以内に使おう(+100点)`, 'good', 1700);
+      }
+    }
+
+    // 作業台の進行
+    for (let i = 0; i < workbenches.length; i += 1) {
+      const b = workbenches[i];
+      if (b.state === 'rolling') {
+        b.progress += dt;
+        if (b.progress >= b.duration) {
+          b.state = 'wait_nori';
+          b.progress = 1;
+          b.duration = 0;
+          SoundFX.playWaitNori();
+        }
+      } else if (b.state === 'wrapping') {
+        b.progress += dt;
+        if (b.progress >= b.duration) {
+          completeWrapping(i);
+        }
+      }
+    }
+
+    // 客の待ち時間更新（時間切れチェック）
+    for (let s = 0; s < customers.length; s += 1) {
+      const c = customers[s];
+      if (!c) continue;
+      c.timeLeft -= dt;
+      if (c.timeLeft <= CONFIG.WARNINGS.customerDangerSec && !c.dangerWarned) {
+        c.dangerWarned = true;
+        if (gameState.mood === 'normal') {
+          setMood('panic', 1.2);
+        }
+      }
+      if (c.timeLeft <= 0) {
+        expireCustomer(s);
+      }
+    }
+
+    // 空き枠の客補充
+    const phase = getCurrentPhase();
+    let activeCount = customers.filter(Boolean).length;
+    for (let s = 0; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
+      if (customers[s]) continue;
+      if (slotSpawnTimers[s] > 0) {
+        slotSpawnTimers[s] = Math.max(0, slotSpawnTimers[s] - dt);
+      }
+      if (activeCount < phase.maxCustomers && slotSpawnTimers[s] <= 0) {
+        spawnCustomer(s);
+        activeCount += 1;
+      }
+    }
+
+    // 初回ガイドの終了判定
+    if (
+      gameState.isFirstPlay &&
+      ((scoreState.servedCount >= 2 && gameState.didPrepOnce) || gameState.elapsed >= CONFIG.TUTORIAL_MAX_ELAPSED)
+    ) {
+      gameState.isFirstPlay = false;
+    }
+  }
+
+  function gameLoop(timestamp) {
+    if (gameState.screen !== 'playing') {
+      gameState.rafId = null;
+      return;
+    }
+    if (gameState.lastTimestamp === null) {
+      gameState.lastTimestamp = timestamp;
+    }
+    const rawDt = (timestamp - gameState.lastTimestamp) / 1000;
+    gameState.lastTimestamp = timestamp;
+    const dt = Math.min(CONFIG.MAX_DT, Math.max(0, rawDt));
+
+    stepSimulation(dt);
+    renderFrame();
+
+    if (gameState.screen === 'playing') {
+      gameState.rafId = window.requestAnimationFrame(gameLoop);
+    } else {
+      gameState.rafId = null;
+    }
+  }
+
+  /* =========================================================
+   * 描画（固定DOMのプロパティのみ差分更新）
+   * ========================================================= */
+  function clearGuides() {
+    for (const b of dom.benches) b.root.classList.remove('is-guided');
+    for (const key of CONFIG.INGREDIENT_ORDER) dom.makeBtns[key].btn.classList.remove('is-guided');
+    dom.prepRice.btn.classList.remove('is-guided');
+    dom.prepItems.salmon.btn.classList.remove('is-guided');
+    dom.prepItems.tenmusu.btn.classList.remove('is-guided');
+  }
+
+  function updateFirstPlayGuide() {
+    clearGuides();
+    if (!gameState.isFirstPlay || gameState.screen !== 'playing') return;
+
+    // 1. 光っている作業台（海苔待ち）があれば最優先
+    const noriIdx = workbenches.findIndex((b) => b.state === 'wait_nori');
+    if (noriIdx !== -1) {
+      dom.benches[noriIdx].root.classList.add('is-guided');
+      return;
+    }
+
+    // 2. ご飯が残り1以下で炊飯していなければ炊飯器
+    if (riceState.count <= 1 && !riceState.cooking) {
+      dom.prepRice.btn.classList.add('is-guided');
+      return;
+    }
+
+    // 3. 仕込み具材の注文があり在庫0・非仕込み中ならその仕込みボタン
+    for (const c of customers) {
+      if (!c) continue;
+      for (const item of c.items) {
+        if (item.served) continue;
+        const cfg = CONFIG.INGREDIENTS[item.type];
+        if (cfg.needsPrep && prepState[item.type].stocks.length === 0 && !prepState[item.type].cooking) {
+          dom.prepItems[item.type].btn.classList.add('is-guided');
+          return;
+        }
+      }
+    }
+
+    // 4. 握れる注文があればその具材ボタン（作業台が空いていてご飯があるとき）
+    const hasEmptyBench = workbenches.some((b) => b.state === 'empty');
+    if (hasEmptyBench && riceState.count > 0) {
+      const sorted = customers
+        .filter(Boolean)
+        .sort((a, b) => a.timeLeft - b.timeLeft);
+      for (const c of sorted) {
+        for (const item of c.items) {
+          if (item.served) continue;
+          const cfg = CONFIG.INGREDIENTS[item.type];
+          if (!cfg.needsPrep || prepState[item.type].stocks.length > 0) {
+            dom.makeBtns[item.type].btn.classList.add('is-guided');
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  function renderFrame() {
+    // 1. HUD
+    dom.hudTime.textContent = gameState.remaining.toFixed(1);
+    dom.hudScore.textContent = String(scoreState.score);
+    const mult = getComboMultiplier(scoreState.combo);
+    dom.hudCombo.textContent = `×${mult.toFixed(1)}`;
+    dom.hudComboCount.textContent = `${scoreState.combo}連続`;
+
+    dom.hudTimeBox.classList.toggle('hud-time-warn', gameState.remaining <= 30 && gameState.remaining > 10);
+    dom.hudTimeBox.classList.toggle('hud-time-danger', gameState.remaining <= 10);
+    dom.hudComboBox.classList.toggle('hud-combo-hot', scoreState.combo >= 3);
+    dom.app.classList.toggle('is-rush', gameState.screen === 'playing' && gameState.remaining <= 30 && gameState.remaining > 10);
+    dom.app.classList.toggle('is-final', gameState.screen === 'playing' && gameState.remaining <= 10);
+
+    const phase = getCurrentPhase();
+    dom.phaseBadge.textContent = phase.name;
+    dom.phaseBadge.classList.toggle('is-rush', gameState.remaining <= 40 && gameState.remaining > 10);
+    dom.phaseBadge.classList.toggle('is-final', gameState.remaining <= 10);
+
+    // 2. 客スロット
+    for (let s = 0; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
+      const c = customers[s];
+      const ui = dom.customerSlots[s];
+      if (!c) {
+        ui.root.classList.add('is-empty');
+        ui.root.classList.remove('is-warn', 'is-danger', 'is-double');
+        continue;
+      }
+      ui.root.classList.remove('is-empty');
+      ui.root.classList.toggle('is-double', c.items.length === 2);
+      ui.root.classList.toggle('is-warn', c.timeLeft <= CONFIG.WARNINGS.customerWarnSec && c.timeLeft > CONFIG.WARNINGS.customerDangerSec);
+      ui.root.classList.toggle('is-danger', c.timeLeft <= CONFIG.WARNINGS.customerDangerSec);
+
+      const avatarHref = `#icon-person-${c.avatarId}`;
+      if (ui.avatarUse && ui.avatarUse.getAttribute('href') !== avatarHref) {
+        ui.avatarUse.setAttribute('href', avatarHref);
+      }
+
+      for (let i = 0; i < 2; i += 1) {
+        const chip = ui.chips[i];
+        const item = c.items[i];
+        if (!item) {
+          chip.root.classList.add('is-hidden');
+          continue;
+        }
+        chip.root.classList.remove('is-hidden');
+        chip.root.classList.toggle('is-served', item.served);
+        const cfg = CONFIG.INGREDIENTS[item.type];
+        const href = cfg.icon;
+        if (chip.use.getAttribute('href') !== href) {
+          chip.use.setAttribute('href', href);
+        }
+        chip.name.textContent = cfg.name;
+      }
+
+      const ratio = Math.max(0, Math.min(1, c.timeLeft / c.maxTime));
+      ui.patienceFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+      ui.patienceSec.textContent = `${Math.ceil(Math.max(0, c.timeLeft))}s`;
+    }
+
+    // 3. 作業台
+    for (let i = 0; i < CONFIG.WORKBENCH.count; i += 1) {
+      const b = workbenches[i];
+      const ui = dom.benches[i];
+      ui.root.dataset.state = b.state;
+      ui.root.classList.toggle('is-fresh', b.isFresh && b.state !== 'empty' && b.state !== 'stocked');
+
+      if (b.state === 'empty') {
+        ui.name.textContent = '空き';
+        ui.action.textContent = '待機中';
+        ui.progress.style.width = '0%';
+      } else {
+        const cfg = CONFIG.INGREDIENTS[b.type];
+        if (ui.use.getAttribute('href') !== cfg.icon) {
+          ui.use.setAttribute('href', cfg.icon);
+        }
+        ui.name.textContent = cfg.name;
+        if (b.state === 'rolling') {
+          const pct = Math.min(100, (b.progress / b.duration) * 100);
+          ui.action.textContent = '握り中…';
+          ui.progress.style.width = `${pct.toFixed(1)}%`;
+        } else if (b.state === 'wait_nori') {
+          ui.action.textContent = '海苔を巻く！';
+          ui.progress.style.width = '100%';
+        } else if (b.state === 'wrapping') {
+          const pct = Math.min(100, (b.progress / b.duration) * 100);
+          ui.action.textContent = '海苔巻き中…';
+          ui.progress.style.width = `${pct.toFixed(1)}%`;
+        } else if (b.state === 'stocked') {
+          ui.action.textContent = '作り置き';
+          ui.progress.style.width = '100%';
+        }
+      }
+    }
+
+    // 4. 炊飯器
+    dom.prepRice.stockText.textContent = `${riceState.count}/${CONFIG.RICE.max}`;
+    dom.prepRice.dots.forEach((dot, idx) => {
+      dot.classList.toggle('is-filled', idx < riceState.count);
+    });
+    dom.prepRice.btn.classList.toggle('is-cooking', riceState.cooking);
+    dom.prepRice.btn.classList.toggle('is-full', !riceState.cooking && riceState.count >= CONFIG.RICE.max);
+    dom.prepRice.btn.classList.toggle('is-low-alert', !riceState.cooking && riceState.count <= 1);
+    if (riceState.cooking) {
+      const rem = Math.max(0, CONFIG.RICE.cookTime - riceState.progress);
+      dom.prepRice.actionText.textContent = `炊飯中 ${rem.toFixed(1)}s`;
+      dom.prepRice.progress.style.width = `${Math.min(100, (riceState.progress / CONFIG.RICE.cookTime) * 100).toFixed(1)}%`;
+    } else if (riceState.count >= CONFIG.RICE.max) {
+      dom.prepRice.actionText.textContent = '満タン 6/6';
+      dom.prepRice.progress.style.width = '100%';
+    } else {
+      dom.prepRice.actionText.textContent = `炊く +${CONFIG.RICE.cookYield} (${CONFIG.RICE.cookTime}s)`;
+      dom.prepRice.progress.style.width = '0%';
+    }
+
+    // 5. 鮭焼き網・天ぷら鍋
+    for (const type of CONFIG.PREP_INGREDIENTS) {
+      const p = prepState[type];
+      const cfg = CONFIG.INGREDIENTS[type];
+      const ui = dom.prepItems[type];
+      ui.stockText.textContent = `${p.stocks.length}/${cfg.maxStock}`;
+      ui.btn.classList.toggle('is-cooking', p.cooking);
+      ui.btn.classList.toggle('is-full', !p.cooking && p.stocks.length >= cfg.maxStock);
+
+      for (let i = 0; i < cfg.maxStock; i += 1) {
+        const slot = ui.freshSlots[i];
+        const ts = p.stocks[i];
+        if (ts === undefined) {
+          slot.root.classList.remove('is-filled', 'is-fresh');
+          slot.fill.style.width = '0%';
+        } else {
+          slot.root.classList.add('is-filled');
+          const age = gameState.elapsed - ts;
+          const freshLeft = cfg.freshWindow - age;
+          if (freshLeft > 0) {
+            slot.root.classList.add('is-fresh');
+            slot.fill.style.width = `${Math.min(100, (freshLeft / cfg.freshWindow) * 100).toFixed(1)}%`;
+          } else {
+            slot.root.classList.remove('is-fresh');
+            slot.fill.style.width = '100%';
+          }
+        }
+      }
+
+      if (p.cooking) {
+        const rem = Math.max(0, cfg.prepTime - p.progress);
+        ui.actionText.textContent = `${cfg.cookingLabel} ${rem.toFixed(1)}s`;
+        ui.progress.style.width = `${Math.min(100, (p.progress / cfg.prepTime) * 100).toFixed(1)}%`;
+      } else if (p.stocks.length >= cfg.maxStock) {
+        ui.actionText.textContent = `在庫満タン`;
+        ui.progress.style.width = '100%';
+      } else {
+        ui.actionText.textContent = `${cfg.prepLabel} (${cfg.prepTime}s)`;
+        ui.progress.style.width = '0%';
+      }
+    }
+
+    // 6. 具材（握る）ボタン
+    for (const key of CONFIG.INGREDIENT_ORDER) {
+      const cfg = CONFIG.INGREDIENTS[key];
+      const ui = dom.makeBtns[key];
+      if (!cfg.needsPrep) {
+        ui.action.textContent = `${cfg.name}を握る`;
+        ui.btn.classList.remove('is-needs-prep', 'has-fresh');
+      } else {
+        const count = prepState[key].stocks.length;
+        const freshCount = countFreshStocks(key);
+        ui.btn.classList.toggle('is-needs-prep', count === 0);
+        ui.btn.classList.toggle('has-fresh', freshCount > 0);
+        if (count > 0) {
+          ui.action.textContent = `${cfg.name}を握る ×${count}`;
+        } else {
+          ui.action.textContent = cfg.makeEmptyLabel;
+        }
+      }
+    }
+
+    // 7. 初回ガイド更新
+    updateFirstPlayGuide();
+  }
+
+  /* =========================================================
+   * 画面遷移（スタート・プレイ・一時停止・結果）
+   * ========================================================= */
+  function setScreen(screen) {
+    gameState.screen = screen;
+    dom.app.dataset.screen = screen;
+    dom.screenStart.classList.toggle('is-hidden', screen !== 'start');
+    dom.screenPause.classList.toggle('is-hidden', screen !== 'pause');
+    dom.screenResult.classList.toggle('is-hidden', screen !== 'result');
+  }
+
+  function resetGameData() {
+    gameState.elapsed = 0;
+    gameState.remaining = CONFIG.GAME_DURATION;
+    gameState.lastTimestamp = null;
+    gameState.warned30 = false;
+    gameState.warned10 = false;
+    gameState.didPrepOnce = false;
+    gameState.spawnedTotal = 0;
+    gameState.nextCustomerId = 1;
+    gameState.isFirstPlay = scoreState.bestScore === null;
+    setMood('normal', 0);
+
+    customers = [null, null, null];
+    slotSpawnTimers = [0.1, 1.4, 2.2];
+    workbenches = createInitialWorkbenches();
+    riceState = createInitialRice();
+    prepState = createInitialPrep();
+
+    scoreState.score = 0;
+    scoreState.servedCount = 0;
+    scoreState.expiredCount = 0;
+    scoreState.combo = 0;
+    scoreState.maxCombo = 0;
+    scoreState.isNewBest = false;
+
+    for (const s of dom.customerSlots) {
+      s.popupLayer.textContent = '';
+    }
+  }
+
+  function startGame() {
+    SoundFX.unlock();
+    if (gameState.rafId !== null) {
+      window.cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    resetGameData();
+    // 開始直後に1人目の客をすぐ配置してテンポ良く始める
+    spawnCustomer(0);
+    setScreen('playing');
+    SoundFX.playBell(false);
+    showToast('発車します！最初の注文を握ろう！', 'good', 2200);
+    renderFrame();
+    gameState.rafId = window.requestAnimationFrame(gameLoop);
+  }
+
+  function pauseGame(reason = null) {
+    if (gameState.screen !== 'playing') return;
+    if (gameState.rafId !== null) {
+      window.cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    gameState.lastTimestamp = null;
+    setScreen('pause');
+    if (reason) {
+      showToast(reason, 'warn', 0);
+    }
+  }
+
+  function resumeGame() {
+    if (gameState.screen !== 'pause') return;
+    SoundFX.unlock();
+    setScreen('playing');
+    showToast('運転再開！', 'good', 1200);
+    gameState.lastTimestamp = performance.now();
+    gameState.rafId = window.requestAnimationFrame(gameLoop);
+  }
+
+  function goTitle() {
+    if (gameState.rafId !== null) {
+      window.cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    gameState.lastTimestamp = null;
+    clearGuides();
+    setHowtoPage(0);
+    updateStartBestDisplay();
+    setScreen('start');
+  }
+
+  /* =========================================================
+   * スタート画面：遊び方ページャー（クリック＋スワイプ）
+   * ========================================================= */
+  let howtoPage = 0;
+
+  function setHowtoPage(nextIdx) {
+    const total = dom.howtoPages.length;
+    if (total === 0) return;
+    howtoPage = Math.max(0, Math.min(total - 1, nextIdx));
+    dom.howtoPages.forEach((page, i) => {
+      page.classList.toggle('is-active', i === howtoPage);
+    });
+    dom.howtoDots.forEach((dot, i) => {
+      dot.classList.toggle('is-active', i === howtoPage);
+      dot.setAttribute('aria-selected', String(i === howtoPage));
+    });
+    dom.howtoPageNum.textContent = `${howtoPage + 1} / ${total}`;
+    dom.btnHowtoPrev.disabled = howtoPage === 0;
+    dom.btnHowtoNext.disabled = howtoPage === total - 1;
+  }
+
+  let swipeStartX = null;
+  if (dom.howtoViewport) {
+    dom.howtoViewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        swipeStartX = e.touches[0].clientX;
+      }
+    }, { passive: true });
+    dom.howtoViewport.addEventListener('touchend', (e) => {
+      if (swipeStartX === null || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - swipeStartX;
+      swipeStartX = null;
+      if (Math.abs(dx) >= 35) {
+        setHowtoPage(dx < 0 ? howtoPage + 1 : howtoPage - 1);
+      }
+    }, { passive: true });
+  }
+
+  function getResultComment() {
+    if (scoreState.servedCount >= 25) return '伝説の駅おにぎり職人！全線定刻発車！';
+    if (scoreState.servedCount >= 18) return 'すごいさばきっぷり！仕込み名人！';
+    if (scoreState.servedCount >= 12) return 'いいペース！できたてボーナスも狙ってみよう！';
+    return '次は鮭とご飯を早めに仕込んでみよう！';
+  }
+
+  function finishGame() {
+    if (gameState.rafId !== null) {
+      window.cancelAnimationFrame(gameState.rafId);
+      gameState.rafId = null;
+    }
+    gameState.lastTimestamp = null;
+    clearGuides();
+
+    const prevBest = scoreState.bestScore;
+    if (prevBest === null || scoreState.score > prevBest) {
+      scoreState.bestScore = scoreState.score;
+      scoreState.isNewBest = scoreState.score > 0;
+      saveBestScore(scoreState.score);
+    } else {
+      scoreState.isNewBest = false;
+    }
+
+    dom.resultScore.textContent = String(scoreState.score);
+    dom.resultBest.textContent = String(scoreState.bestScore ?? 0);
+    dom.resultServed.textContent = String(scoreState.servedCount);
+    dom.resultExpired.textContent = String(scoreState.expiredCount);
+    dom.resultMaxCombo.textContent = String(scoreState.maxCombo);
+    dom.resultComment.textContent = getResultComment();
+    dom.newBestTag.classList.toggle('is-hidden', !scoreState.isNewBest);
+    dom.resultBadge.textContent = scoreState.isNewBest ? '新記録で終点到着！' : '終点到着！';
+
+    SoundFX.playFinish();
+    setScreen('result');
+    updateStartBestDisplay();
+  }
+
+  function updateStartBestDisplay() {
+    dom.startBestValue.textContent = scoreState.bestScore === null ? '---' : String(scoreState.bestScore);
+  }
+
+  /* =========================================================
+   * イベント登録
+   * ========================================================= */
+  dom.btnStart.addEventListener('click', startGame);
+  dom.btnRetry.addEventListener('click', startGame);
+  dom.btnPauseRetry.addEventListener('click', startGame);
+  dom.btnHowtoPrev.addEventListener('click', () => setHowtoPage(howtoPage - 1));
+  dom.btnHowtoNext.addEventListener('click', () => setHowtoPage(howtoPage + 1));
+  dom.howtoDots.forEach((dot, idx) => {
+    dot.addEventListener('click', () => setHowtoPage(idx));
+  });
+  dom.btnPause.addEventListener('click', () => pauseGame('一時停止しました'));
+  dom.btnResume.addEventListener('click', resumeGame);
+  dom.btnPauseTitle.addEventListener('click', goTitle);
+  dom.btnResultTitle.addEventListener('click', goTitle);
+
+  dom.btnMute.addEventListener('click', () => {
+    const isMuted = SoundFX.toggleMute();
+    dom.btnMute.setAttribute('aria-pressed', String(isMuted));
+    dom.muteIcon.textContent = isMuted ? '×' : '♪';
+  });
+
+  // 仕込みボタン（独立レーン）
+  dom.prepRice.btn.addEventListener('click', startPrepRice);
+  dom.prepItems.salmon.btn.addEventListener('click', () => startPrepIngredient('salmon', false));
+  dom.prepItems.tenmusu.btn.addEventListener('click', () => startPrepIngredient('tenmusu', false));
+
+  // 具材（握る）ボタン
+  for (const key of CONFIG.INGREDIENT_ORDER) {
+    dom.makeBtns[key].btn.addEventListener('click', () => handleMakeButton(key));
+  }
+
+  // 作業台・ゴミ箱（ゴミ箱はイベント伝播を止めて誤爆防止）
+  dom.benches.forEach((b, idx) => {
+    b.main.addEventListener('click', () => handleBenchTap(idx));
+    b.trash.addEventListener('click', (event) => handleBenchDiscard(idx, event));
+  });
+
+  // タブ切り替え・フォーカス喪失で自動一時停止
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && gameState.screen === 'playing') {
+      pauseGame('タブを離れたため一時停止しました');
+    }
+  });
+  window.addEventListener('blur', () => {
+    if (gameState.screen === 'playing') {
+      pauseGame('画面を離れたため一時停止しました');
+    }
+  });
+
+  // プレイ中のダブルタップ拡大・長押しメニュー防止
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // 初期表示
+  setHowtoPage(0);
+  updateStartBestDisplay();
+  renderFrame();
+})();

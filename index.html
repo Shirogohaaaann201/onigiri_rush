@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#123a63">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 7 C40 7 56 34 55 47 C54 55 45 57 32 57 C19 57 10 55 9 47 C8 34 24 7 32 7Z' fill='%23fffdf7' stroke='%232d2a26' stroke-width='3'/%3E%3Cpath d='M21 43 C21 38 43 38 43 43 L44 56 C40 57 24 57 20 56Z' fill='%231b4332'/%3E%3Ccircle cx='32' cy='30' r='9' fill='%23d62828'/%3E%3C/svg%3E">
+  <title>おにぎり、発車します！</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 共通SVGシンボル定義（外部画像ゼロ） -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- 梅 -->
+      <symbol id="icon-ume" viewBox="0 0 64 64">
+        <path d="M32 7 C40 7 56 34 55 47 C54 55 45 57 32 57 C19 57 10 55 9 47 C8 34 24 7 32 7Z" fill="#fffdf7" stroke="#2d2a26" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M21 43 C21 38 43 38 43 43 L44 56 C40 57 24 57 20 56Z" fill="#1b4332"/>
+        <circle cx="32" cy="30" r="10.5" fill="#d62828" stroke="#8e1b1b" stroke-width="2"/>
+        <path d="M27 28 C29 25 32 25 33 27" fill="none" stroke="#ff9999" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M35 33 C37 32 38 30 37 28" fill="none" stroke="#a61c1c" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 昆布 -->
+      <symbol id="icon-konbu" viewBox="0 0 64 64">
+        <path d="M32 7 C40 7 56 34 55 47 C54 55 45 57 32 57 C19 57 10 55 9 47 C8 34 24 7 32 7Z" fill="#fffdf7" stroke="#2d2a26" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M21 43 C21 38 43 38 43 43 L44 56 C40 57 24 57 20 56Z" fill="#1b4332"/>
+        <path d="M22 33 C23 24 31 20 39 23 C44 25 43 33 38 37 C32 41 21 40 22 33Z" fill="#2d4a22" stroke="#182b12" stroke-width="2"/>
+        <path d="M27 28 C31 26 36 27 38 30" fill="none" stroke="#6a8f4e" stroke-width="2" stroke-linecap="round"/>
+        <path d="M26 34 C30 35 34 34 36 32" fill="none" stroke="#1e3317" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 鮭 -->
+      <symbol id="icon-salmon" viewBox="0 0 64 64">
+        <path d="M32 7 C40 7 56 34 55 47 C54 55 45 57 32 57 C19 57 10 55 9 47 C8 34 24 7 32 7Z" fill="#fffdf7" stroke="#2d2a26" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M21 43 C21 38 43 38 43 43 L44 56 C40 57 24 57 20 56Z" fill="#1b4332"/>
+        <path d="M20 31 C22 22 38 20 44 29 C46 34 40 40 31 40 C23 40 19 36 20 31Z" fill="#f27d42" stroke="#b3491c" stroke-width="2"/>
+        <path d="M25 27 L31 37 M32 24 L38 36 M38 26 L42 32" fill="none" stroke="#ffd8c2" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 天むす -->
+      <symbol id="icon-tenmusu" viewBox="0 0 64 64">
+        <!-- 海老天のしっぽ -->
+        <path d="M36 16 C43 7 53 6 57 13 C52 15 49 17 48 21 L42 22 Z" fill="#d94e2a" stroke="#7d220e" stroke-width="2" stroke-linejoin="round"/>
+        <!-- 衣 -->
+        <path d="M25 26 C27 17 39 14 44 21 C47 26 42 34 34 34 Z" fill="#f4b942" stroke="#9e6d0b" stroke-width="2"/>
+        <!-- おにぎり -->
+        <path d="M31 16 C39 16 55 39 54 50 C53 56 44 58 31 58 C18 58 9 56 8 50 C7 39 23 16 31 16Z" fill="#fffdf7" stroke="#2d2a26" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M18 44 C18 39 44 39 44 44 L45 57 C41 58 21 58 17 57Z" fill="#1b4332"/>
+        <!-- 頭に出ている天ぷら -->
+        <path d="M22 25 C25 14 39 12 43 20 C45 25 40 31 33 32 C26 33 21 30 22 25Z" fill="#f4b942" stroke="#9e6d0b" stroke-width="2"/>
+        <circle cx="29" cy="23" r="1.7" fill="#fff0b8"/>
+        <circle cx="36" cy="21" r="1.7" fill="#fff0b8"/>
+        <circle cx="33" cy="27" r="1.5" fill="#d99416"/>
+      </symbol>
+
+      <!-- ご飯（炊飯器用） -->
+      <symbol id="icon-rice" viewBox="0 0 64 64">
+        <path d="M14 28 C16 14 48 14 50 28 Z" fill="#fffdf7" stroke="#2d2a26" stroke-width="2.5"/>
+        <circle cx="25" cy="22" r="2" fill="#e6dfd1"/>
+        <circle cx="34" cy="19" r="2" fill="#e6dfd1"/>
+        <circle cx="40" cy="24" r="2" fill="#e6dfd1"/>
+        <path d="M10 28 H54 V46 C54 53 47 56 32 56 C17 56 10 53 10 46 Z" fill="#e9ecef" stroke="#2d2a26" stroke-width="2.8" stroke-linejoin="round"/>
+        <rect x="10" y="28" width="44" height="7" fill="#123a63" stroke="#2d2a26" stroke-width="2.2"/>
+        <circle cx="32" cy="44" r="4.5" fill="#d62828"/>
+        <rect x="44" y="42" width="5" height="4" rx="1" fill="#495057"/>
+      </symbol>
+
+      <!-- 鮭切身（仕込み用） -->
+      <symbol id="icon-prep-salmon" viewBox="0 0 64 64">
+        <path d="M8 40 L56 40" stroke="#495057" stroke-width="3" stroke-linecap="round"/>
+        <path d="M14 46 L50 46" stroke="#6c757d" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M10 35 C12 22 36 16 54 27 C55 34 46 42 30 42 C18 42 10 39 10 35Z" fill="#f27d42" stroke="#8f3610" stroke-width="2.5"/>
+        <path d="M21 25 L26 40 M32 22 L37 40 M43 24 L47 36" stroke="#ffe1cf" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M22 14 C20 10 24 8 22 5 M34 12 C32 8 36 6 34 3 M46 15 C44 11 48 9 46 6" fill="none" stroke="#ff9f68" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+      </symbol>
+
+      <!-- 海老天（仕込み用） -->
+      <symbol id="icon-prep-tenmusu" viewBox="0 0 64 64">
+        <path d="M10 38 H54 V46 C54 53 46 56 32 56 C18 56 10 53 10 46 Z" fill="#343a40" stroke="#212529" stroke-width="2.5"/>
+        <ellipse cx="32" cy="38" rx="22" ry="5" fill="#f4d35e" stroke="#212529" stroke-width="2"/>
+        <path d="M40 20 C46 10 55 9 59 16 C54 18 50 21 49 25 L43 26 Z" fill="#d94e2a" stroke="#7d220e" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M13 33 C17 20 34 14 45 22 C49 26 44 35 32 37 C22 39 12 37 13 33Z" fill="#f4b942" stroke="#9e6d0b" stroke-width="2.5"/>
+        <circle cx="24" cy="28" r="2.2" fill="#fff3c4"/>
+        <circle cx="34" cy="24" r="2.2" fill="#fff3c4"/>
+        <circle cx="39" cy="31" r="1.8" fill="#d99416"/>
+      </symbol>
+
+      <!-- ゴミ箱 -->
+      <symbol id="icon-trash" viewBox="0 0 24 24">
+        <path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V17 M14 11 V17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- 客シルエット（フォールバック／共通） -->
+      <symbol id="icon-customer" viewBox="0 0 64 64">
+        <circle cx="32" cy="20" r="12" fill="currentColor"/>
+        <path d="M12 58 C12 41 21 35 32 35 C43 35 52 41 52 58 Z" fill="currentColor"/>
+      </symbol>
+
+      <!-- 乗客0：スーツ＋赤ネクタイの会社員 -->
+      <symbol id="icon-person-0" viewBox="0 0 80 64">
+        <!-- 体（紺スーツ） -->
+        <path d="M14 64 C15 47 26 42 40 42 C54 42 65 47 66 64 Z" fill="#2b4560" stroke="#1d2d3e" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- 白シャツ襟 -->
+        <path d="M31 42 L40 57 L49 42 Z" fill="#fffdf7" stroke="#1d2d3e" stroke-width="1.8" stroke-linejoin="round"/>
+        <!-- 赤ネクタイ -->
+        <path d="M38 44 H42 L43 49 L40 59 L37 49 Z" fill="#d62828"/>
+        <!-- 首 -->
+        <rect x="35" y="36" width="10" height="8" rx="3" fill="#f7d5b5"/>
+        <!-- 耳 -->
+        <circle cx="24" cy="26" r="4" fill="#f7d5b5" stroke="#3c2a1e" stroke-width="1.8"/>
+        <circle cx="56" cy="26" r="4" fill="#f7d5b5" stroke="#3c2a1e" stroke-width="1.8"/>
+        <!-- 顔 -->
+        <ellipse cx="40" cy="25" rx="15" ry="15.5" fill="#fde2c4" stroke="#3c2a1e" stroke-width="2.2"/>
+        <!-- 短髪 -->
+        <path d="M24 23 C23 11 31 6 41 7 C51 6 57 12 56 23 C53 16 46 14 40 15 C34 14 27 16 24 23 Z" fill="#2c2623" stroke="#1a1614" stroke-width="1.5"/>
+        <!-- 目・口・ほっぺ -->
+        <circle cx="34" cy="26" r="2.2" fill="#2c2623"/>
+        <circle cx="46" cy="26" r="2.2" fill="#2c2623"/>
+        <circle cx="29.5" cy="30" r="2.4" fill="#f6a6a6" opacity="0.6"/>
+        <circle cx="50.5" cy="30" r="2.4" fill="#f6a6a6" opacity="0.6"/>
+        <path d="M36 33 Q40 36 44 33" fill="none" stroke="#3c2a1e" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 乗客1：ボブヘア＋カーディガンの通勤女性 -->
+      <symbol id="icon-person-1" viewBox="0 0 80 64">
+        <!-- 後ろ髪（ボブ） -->
+        <path d="M20 26 C19 10 30 5 40 6 C50 5 61 10 60 26 L61 42 C57 44 52 43 49 41 L31 41 C28 43 23 44 19 42 Z" fill="#6b4423" stroke="#3e2511" stroke-width="2"/>
+        <!-- 体（マスタードカーディガン） -->
+        <path d="M16 64 C17 47 27 42 40 42 C53 42 63 47 64 64 Z" fill="#e09f3e" stroke="#6e4710" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- 白インナー -->
+        <path d="M31 42 C34 49 46 49 49 42 Z" fill="#fffdf7" stroke="#6e4710" stroke-width="1.6"/>
+        <!-- 首 -->
+        <rect x="35.5" y="36" width="9" height="8" rx="3" fill="#f7d5b5"/>
+        <!-- 顔 -->
+        <ellipse cx="40" cy="25.5" rx="14" ry="14.5" fill="#fde5cc" stroke="#3c2a1e" stroke-width="2.2"/>
+        <!-- 前髪 -->
+        <path d="M25 22 C26 11 33 8 40 8 C47 8 54 11 55 22 C50 17 44 16 40 19 C36 16 30 17 25 22 Z" fill="#6b4423"/>
+        <!-- 目・口・ほっぺ -->
+        <circle cx="34.5" cy="26.5" r="2.2" fill="#2c2623"/>
+        <circle cx="45.5" cy="26.5" r="2.2" fill="#2c2623"/>
+        <circle cx="30" cy="30.5" r="2.6" fill="#f6a6a6" opacity="0.72"/>
+        <circle cx="50" cy="30.5" r="2.6" fill="#f6a6a6" opacity="0.72"/>
+        <path d="M36.5 33 Q40 36 43.5 33" fill="none" stroke="#3c2a1e" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 乗客2：キャップ＋パーカーの乗客 -->
+      <symbol id="icon-person-2" viewBox="0 0 80 64">
+        <!-- 体（グリーンパーカー） -->
+        <path d="M14 64 C16 46 26 42 40 42 C54 42 64 46 66 64 Z" fill="#2d6a4f" stroke="#1b4332" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- フードひも -->
+        <path d="M35 45 V55 M45 45 V55" stroke="#f4efe3" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- 首 -->
+        <rect x="35" y="36" width="10" height="8" rx="3" fill="#f7d5b5"/>
+        <!-- 耳 -->
+        <circle cx="24.5" cy="27" r="3.8" fill="#f7d5b5" stroke="#3c2a1e" stroke-width="1.8"/>
+        <circle cx="55.5" cy="27" r="3.8" fill="#f7d5b5" stroke="#3c2a1e" stroke-width="1.8"/>
+        <!-- 顔 -->
+        <ellipse cx="40" cy="26.5" rx="14.5" ry="14.5" fill="#fde2c4" stroke="#3c2a1e" stroke-width="2.2"/>
+        <!-- キャップ本体 -->
+        <path d="M24 20 C24 9 32 5 40 5 C48 5 56 9 56 20 Z" fill="#2563a6" stroke="#123a63" stroke-width="2.2"/>
+        <!-- つば -->
+        <path d="M23 19 Q40 24 61 19 Q56 15 40 16 Q26 16 23 19 Z" fill="#123a63"/>
+        <circle cx="40" cy="6" r="2.2" fill="#ffd166"/>
+        <!-- 目・口・ほっぺ -->
+        <circle cx="34.5" cy="28" r="2.2" fill="#2c2623"/>
+        <circle cx="45.5" cy="28" r="2.2" fill="#2c2623"/>
+        <circle cx="30" cy="31.5" r="2.4" fill="#f6a6a6" opacity="0.6"/>
+        <circle cx="50" cy="31.5" r="2.4" fill="#f6a6a6" opacity="0.6"/>
+        <path d="M36 34 Q40 37.5 44 34" fill="none" stroke="#3c2a1e" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 乗客3：丸メガネ＋ジャケットの乗客 -->
+      <symbol id="icon-person-3" viewBox="0 0 80 64">
+        <!-- 体（チャコールジャケット） -->
+        <path d="M14 64 C15 47 26 42 40 42 C54 42 65 47 66 64 Z" fill="#495057" stroke="#212529" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- シャツ -->
+        <path d="M31 42 L40 56 L49 42 Z" fill="#e8f1f8" stroke="#212529" stroke-width="1.6"/>
+        <!-- 襟 -->
+        <path d="M26 44 L34 55 M54 44 L46 55" stroke="#212529" stroke-width="2" stroke-linecap="round"/>
+        <!-- 首 -->
+        <rect x="35" y="36" width="10" height="8" rx="3" fill="#f7d5b5"/>
+        <!-- 耳 -->
+        <circle cx="24" cy="26" r="3.8" fill="#f7d5b5" stroke="#3c2a1e" stroke-width="1.8"/>
+        <circle cx="56" cy="26" r="3.8" fill="#f7d5b5" stroke="#3c2a1e" stroke-width="1.8"/>
+        <!-- 顔 -->
+        <ellipse cx="40" cy="25.5" rx="14.5" ry="15" fill="#fde5cc" stroke="#3c2a1e" stroke-width="2.2"/>
+        <!-- 髪（ウェーブ） -->
+        <path d="M24 22 C23 11 31 6 40 6 C49 6 57 11 56 22 C52 15 46 13 40 16 C34 13 28 15 24 22 Z" fill="#3a3335" stroke="#1f1b1c" stroke-width="1.5"/>
+        <!-- 丸メガネ -->
+        <circle cx="33.5" cy="26" r="5" fill="#ffffff" fill-opacity="0.35" stroke="#2c2623" stroke-width="2"/>
+        <circle cx="46.5" cy="26" r="5" fill="#ffffff" fill-opacity="0.35" stroke="#2c2623" stroke-width="2"/>
+        <path d="M38.5 26 H41.5" stroke="#2c2623" stroke-width="2"/>
+        <!-- 目・口 -->
+        <circle cx="33.5" cy="26.2" r="2" fill="#2c2623"/>
+        <circle cx="46.5" cy="26.2" r="2" fill="#2c2623"/>
+        <path d="M36 34 Q40 36.5 44 34" fill="none" stroke="#3c2a1e" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- 店員「おこめ」（お茶碗＋ご飯＋梅干し） -->
+      <symbol id="icon-okome" viewBox="0 0 80 80">
+        <!-- ご飯 -->
+        <path d="M14 42 C16 14 64 14 66 42 Z" fill="#fffdf7" stroke="#2d2a26" stroke-width="3.2"/>
+        <!-- 梅干し（帽子/アクセント） -->
+        <circle cx="40" cy="18" r="7.5" fill="#d62828" stroke="#8e1b1b" stroke-width="2"/>
+        <circle cx="37.5" cy="15.5" r="2" fill="#ffaaaa"/>
+        <!-- お茶碗 -->
+        <path d="M9 41 H71 C71 58 60 66 40 66 C20 66 9 58 9 41 Z" fill="#123a63" stroke="#2d2a26" stroke-width="3.2"/>
+        <path d="M21 66 H59 L55 74 H25 Z" fill="#0d2a49" stroke="#2d2a26" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M13 48 H67" stroke="#f7f9fc" stroke-width="3" opacity="0.6"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="app" data-screen="start">
+    <!-- のれん装飾 -->
+    <div class="noren-bar" aria-hidden="true">
+      <div class="noren-flap">お</div>
+      <div class="noren-flap">に</div>
+      <div class="noren-flap">ぎ</div>
+      <div class="noren-flap">り</div>
+      <div class="noren-flap">駅</div>
+    </div>
+
+    <!-- 駅案内板風ヘッダー HUD -->
+    <header class="hud">
+      <div class="okome-badge" id="okome-badge" data-mood="normal" aria-label="店員おこめ">
+        <svg class="okome-svg" viewBox="0 0 80 80">
+          <use href="#icon-okome"/>
+          <!-- 通常顔 -->
+          <g class="face face-normal">
+            <circle cx="31" cy="31" r="2.6" fill="#2d2a26"/>
+            <circle cx="49" cy="31" r="2.6" fill="#2d2a26"/>
+            <path d="M35 36 Q40 40 45 36" fill="none" stroke="#2d2a26" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+          <!-- 嬉しい顔 -->
+          <g class="face face-happy">
+            <path d="M27 31 Q31 26 35 31" fill="none" stroke="#2d2a26" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M45 31 Q49 26 53 31" fill="none" stroke="#2d2a26" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M33 35 Q40 43 47 35 Z" fill="#d62828"/>
+            <circle cx="24" cy="35" r="3" fill="#ffadad" opacity="0.8"/>
+            <circle cx="56" cy="35" r="3" fill="#ffadad" opacity="0.8"/>
+          </g>
+          <!-- 焦り顔 -->
+          <g class="face face-panic">
+            <circle cx="31" cy="31" r="2.8" fill="#2d2a26"/>
+            <circle cx="49" cy="31" r="2.8" fill="#2d2a26"/>
+            <ellipse cx="40" cy="37" rx="4.5" ry="3.2" fill="#2d2a26"/>
+            <path d="M58 21 Q62 27 58 30 Q54 27 58 21Z" fill="#4cc9f0"/>
+          </g>
+          <!-- ショック顔 -->
+          <g class="face face-shock">
+            <path d="M28 28 L34 34 M34 28 L28 34" stroke="#2d2a26" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M46 28 L52 34 M52 28 L46 34" stroke="#2d2a26" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M34 39 Q40 35 46 39" fill="none" stroke="#2d2a26" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hud-board">
+        <div class="hud-cell hud-time" id="hud-time-box">
+          <span class="hud-label">発車まで</span>
+          <span class="hud-value" id="hud-time">90.0</span>
+        </div>
+        <div class="hud-cell hud-score">
+          <span class="hud-label">スコア</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-cell hud-combo" id="hud-combo-box">
+          <span class="hud-label">コンボ</span>
+          <span class="hud-value" id="hud-combo">×1.0</span>
+          <span class="hud-sub" id="hud-combo-count">0連続</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btn-mute" aria-label="音の切り替え" aria-pressed="false">
+          <span id="mute-icon">♪</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="一時停止">
+          <span>❚❚</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 駅アナウンス／状況フィードバック帯 -->
+    <div class="toast-lane" aria-live="polite">
+      <div class="banner-toast" id="banner-toast" data-kind="info">まもなく発車します！</div>
+    </div>
+
+    <!-- メインプレイエリア -->
+    <main class="playfield">
+      <!-- 1. 客エリア（最大3人） -->
+      <section class="section customers-section" aria-label="お待ちのお客様">
+        <div class="section-head">
+          <span class="station-tag">1番線ホーム</span>
+          <span class="phase-badge" id="phase-badge">準備運転</span>
+        </div>
+        <div class="customers-grid">
+          <div class="customer-slot is-empty" id="customer-slot-0" data-slot="0">
+            <div class="customer-empty-label">待機中…</div>
+            <div class="customer-body">
+              <div class="speech-bubble">
+                <span class="order-count-pill">2個!</span>
+                <div class="customer-orders">
+                  <div class="order-chip">
+                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                    <span class="order-name">梅</span>
+                    <span class="order-check">✓</span>
+                  </div>
+                  <div class="order-chip is-hidden">
+                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+                    <span class="order-name">昆布</span>
+                    <span class="order-check">✓</span>
+                  </div>
+                </div>
+              </div>
+              <div class="customer-person-stage">
+                <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-0"/></svg>
+                <span class="person-sweat" aria-hidden="true">!</span>
+              </div>
+              <div class="patience-wrap">
+                <div class="patience-bar"><div class="patience-fill"></div></div>
+                <span class="patience-sec">25s</span>
+              </div>
+            </div>
+            <div class="popup-layer"></div>
+          </div>
+
+          <div class="customer-slot is-empty" id="customer-slot-1" data-slot="1">
+            <div class="customer-empty-label">待機中…</div>
+            <div class="customer-body">
+              <div class="speech-bubble">
+                <span class="order-count-pill">2個!</span>
+                <div class="customer-orders">
+                  <div class="order-chip">
+                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                    <span class="order-name">梅</span>
+                    <span class="order-check">✓</span>
+                  </div>
+                  <div class="order-chip is-hidden">
+                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+                    <span class="order-name">昆布</span>
+                    <span class="order-check">✓</span>
+                  </div>
+                </div>
+              </div>
+              <div class="customer-person-stage">
+                <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-1"/></svg>
+                <span class="person-sweat" aria-hidden="true">!</span>
+              </div>
+              <div class="patience-wrap">
+                <div class="patience-bar"><div class="patience-fill"></div></div>
+                <span class="patience-sec">25s</span>
+              </div>
+            </div>
+            <div class="popup-layer"></div>
+          </div>
+
+          <div class="customer-slot is-empty" id="customer-slot-2" data-slot="2">
+            <div class="customer-empty-label">待機中…</div>
+            <div class="customer-body">
+              <div class="speech-bubble">
+                <span class="order-count-pill">2個!</span>
+                <div class="customer-orders">
+                  <div class="order-chip">
+                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                    <span class="order-name">梅</span>
+                    <span class="order-check">✓</span>
+                  </div>
+                  <div class="order-chip is-hidden">
+                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+                    <span class="order-name">昆布</span>
+                    <span class="order-check">✓</span>
+                  </div>
+                </div>
+              </div>
+              <div class="customer-person-stage">
+                <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-2"/></svg>
+                <span class="person-sweat" aria-hidden="true">!</span>
+              </div>
+              <div class="patience-wrap">
+                <div class="patience-bar"><div class="patience-fill"></div></div>
+                <span class="patience-sec">25s</span>
+              </div>
+            </div>
+            <div class="popup-layer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 作業台エリア（3枠・ゴミ箱は分離配置） -->
+      <section class="section workbenches-section" id="workbenches-section" aria-label="作業台">
+        <div class="section-head">
+          <span class="section-title">作業台（光ったら海苔を巻く）</span>
+        </div>
+        <div class="workbenches-grid">
+          <div class="bench-slot" id="bench-slot-0" data-bench="0" data-state="empty">
+            <button type="button" class="bench-main" data-bench="0">
+              <span class="bench-index">台1</span>
+              <span class="bench-fresh-badge">できたて!</span>
+              <svg class="bench-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+              <span class="bench-name">空き</span>
+              <span class="bench-action">待機中</span>
+              <div class="progress-track"><div class="progress-fill"></div></div>
+            </button>
+            <button type="button" class="bench-trash" data-bench="0" aria-label="作業台1のおにぎりを捨てる">
+              <svg viewBox="0 0 24 24"><use href="#icon-trash"/></svg>
+            </button>
+            <div class="guide-pointer">▲ ここをタップ</div>
+          </div>
+
+          <div class="bench-slot" id="bench-slot-1" data-bench="1" data-state="empty">
+            <button type="button" class="bench-main" data-bench="1">
+              <span class="bench-index">台2</span>
+              <span class="bench-fresh-badge">できたて!</span>
+              <svg class="bench-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+              <span class="bench-name">空き</span>
+              <span class="bench-action">待機中</span>
+              <div class="progress-track"><div class="progress-fill"></div></div>
+            </button>
+            <button type="button" class="bench-trash" data-bench="1" aria-label="作業台2のおにぎりを捨てる">
+              <svg viewBox="0 0 24 24"><use href="#icon-trash"/></svg>
+            </button>
+            <div class="guide-pointer">▲ ここをタップ</div>
+          </div>
+
+          <div class="bench-slot" id="bench-slot-2" data-bench="2" data-state="empty">
+            <button type="button" class="bench-main" data-bench="2">
+              <span class="bench-index">台3</span>
+              <span class="bench-fresh-badge">できたて!</span>
+              <svg class="bench-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+              <span class="bench-name">空き</span>
+              <span class="bench-action">待機中</span>
+              <div class="progress-track"><div class="progress-fill"></div></div>
+            </button>
+            <button type="button" class="bench-trash" data-bench="2" aria-label="作業台3のおにぎりを捨てる">
+              <svg viewBox="0 0 24 24"><use href="#icon-trash"/></svg>
+            </button>
+            <div class="guide-pointer">▲ ここをタップ</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 仕込みステーション（独立分離レーン） -->
+      <section class="section prep-section" aria-label="仕込みステーション">
+        <div class="section-head">
+          <span class="section-title">仕込み（先回りOK・できたて+100）</span>
+        </div>
+        <div class="prep-grid">
+          <!-- 炊飯器 -->
+          <button type="button" class="prep-btn" id="btn-prep-rice" data-prep="rice">
+            <div class="prep-top">
+              <svg class="prep-icon" viewBox="0 0 64 64"><use href="#icon-rice"/></svg>
+              <div class="prep-meta">
+                <span class="prep-name">炊飯器</span>
+                <span class="prep-stock" id="rice-stock-text">3/6</span>
+              </div>
+            </div>
+            <div class="stock-dots" id="rice-dots" aria-hidden="true">
+              <span class="dot is-filled"></span><span class="dot is-filled"></span><span class="dot is-filled"></span>
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+            <span class="prep-action" id="rice-action-text">ご飯を炊く +3 (4s)</span>
+            <div class="progress-track"><div class="progress-fill" id="rice-progress"></div></div>
+            <div class="guide-pointer">▲ ご飯を炊く</div>
+          </button>
+
+          <!-- 鮭焼き網 -->
+          <button type="button" class="prep-btn" id="btn-prep-salmon" data-prep="salmon">
+            <div class="prep-top">
+              <svg class="prep-icon" viewBox="0 0 64 64"><use href="#icon-prep-salmon"/></svg>
+              <div class="prep-meta">
+                <span class="prep-name">鮭焼き網</span>
+                <span class="prep-stock" id="salmon-stock-text">0/2</span>
+              </div>
+            </div>
+            <div class="fresh-slots" id="salmon-fresh-slots" aria-hidden="true">
+              <span class="fresh-slot"><span class="fresh-fill"></span></span>
+              <span class="fresh-slot"><span class="fresh-fill"></span></span>
+            </div>
+            <span class="prep-action" id="salmon-action-text">鮭を焼く (4s)</span>
+            <div class="progress-track"><div class="progress-fill" id="salmon-progress"></div></div>
+            <div class="guide-pointer">▲ 鮭を焼く</div>
+          </button>
+
+          <!-- 天ぷら鍋 -->
+          <button type="button" class="prep-btn" id="btn-prep-tenmusu" data-prep="tenmusu">
+            <div class="prep-top">
+              <svg class="prep-icon" viewBox="0 0 64 64"><use href="#icon-prep-tenmusu"/></svg>
+              <div class="prep-meta">
+                <span class="prep-name">天ぷら鍋</span>
+                <span class="prep-stock" id="tenmusu-stock-text">0/2</span>
+              </div>
+            </div>
+            <div class="fresh-slots" id="tenmusu-fresh-slots" aria-hidden="true">
+              <span class="fresh-slot"><span class="fresh-fill"></span></span>
+              <span class="fresh-slot"><span class="fresh-fill"></span></span>
+            </div>
+            <span class="prep-action" id="tenmusu-action-text">揚げる (6s)</span>
+            <div class="progress-track"><div class="progress-fill" id="tenmusu-progress"></div></div>
+            <div class="guide-pointer">▲ 天ぷらを揚げる</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. 具材（握る）ボタン -->
+      <section class="section make-section" aria-label="具材を選んで握る">
+        <div class="section-head">
+          <span class="section-title">具材をタップして握る</span>
+        </div>
+        <div class="make-grid">
+          <button type="button" class="make-btn make-ume" id="btn-make-ume" data-ing="ume">
+            <span class="make-pt">300</span>
+            <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+            <span class="make-name">梅</span>
+            <span class="make-action" id="make-action-ume">梅を握る</span>
+            <div class="guide-pointer">▲ 握る！</div>
+          </button>
+
+          <button type="button" class="make-btn make-konbu" id="btn-make-konbu" data-ing="konbu">
+            <span class="make-pt">300</span>
+            <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+            <span class="make-name">昆布</span>
+            <span class="make-action" id="make-action-konbu">昆布を握る</span>
+            <div class="guide-pointer">▲ 握る！</div>
+          </button>
+
+          <button type="button" class="make-btn make-salmon" id="btn-make-salmon" data-ing="salmon">
+            <span class="make-pt">500</span>
+            <span class="make-fresh-dot" id="make-fresh-salmon">熱</span>
+            <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-salmon"/></svg>
+            <span class="make-name">鮭</span>
+            <span class="make-action" id="make-action-salmon">鮭なし→焼く</span>
+            <div class="guide-pointer">▲ 握る！</div>
+          </button>
+
+          <button type="button" class="make-btn make-tenmusu" id="btn-make-tenmusu" data-ing="tenmusu">
+            <span class="make-pt">700</span>
+            <span class="make-fresh-dot" id="make-fresh-tenmusu">熱</span>
+            <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-tenmusu"/></svg>
+            <span class="make-name">天むす</span>
+            <span class="make-action" id="make-action-tenmusu">天ぷら→揚げる</span>
+            <div class="guide-pointer">▲ 握る！</div>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 広告枠プレースホルダー（操作ボタンと離して配置） -->
+    <footer class="ad-placeholder" aria-label="広告枠プレースホルダー">
+      <div class="ad-box">広告枠プレースホルダー (320×50想定)</div>
+    </footer>
+
+    <!-- スタート画面 -->
+    <div class="overlay overlay-start" id="screen-start">
+      <div class="modal-card start-card">
+        <div class="station-sign start-header">
+          <div class="start-header-text">
+            <span class="station-line">駅前おにぎり屋</span>
+            <h1 class="game-title">おにぎり、<br>発車します！</h1>
+            <span class="game-sub">90秒スコアアタック</span>
+          </div>
+          <svg class="start-okome" viewBox="0 0 80 80" aria-hidden="true">
+            <use href="#icon-okome"/>
+            <circle cx="31" cy="31" r="2.8" fill="#2d2a26"/>
+            <circle cx="49" cy="31" r="2.8" fill="#2d2a26"/>
+            <path d="M33 36 Q40 42 47 36" fill="none" stroke="#2d2a26" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="23" cy="35" r="3" fill="#ffadad" opacity="0.8"/>
+            <circle cx="57" cy="35" r="3" fill="#ffadad" opacity="0.8"/>
+          </svg>
+        </div>
+
+        <!-- 遊び方4ページ図解カルーセル -->
+        <section class="howto-pager" aria-label="遊び方ガイド">
+          <div class="howto-pager-head">
+            <span class="howto-pager-label">遊び方ガイド</span>
+            <span class="howto-page-num" id="howto-page-num">1 / 4</span>
+          </div>
+
+          <div class="howto-viewport" id="howto-viewport">
+            <!-- Page 1: 基本の3ステップ -->
+            <div class="howto-page is-active" data-page="0">
+              <h2 class="howto-page-title">① 注文→握る→海苔を巻く！</h2>
+              <div class="howto-diagram diagram-flow">
+                <div class="diag-node diag-customer">
+                  <div class="diag-bubble">
+                    <svg viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                  </div>
+                  <svg class="diag-person" viewBox="0 0 80 64"><use href="#icon-person-1"/></svg>
+                  <span>注文</span>
+                </div>
+                <span class="diag-arrow">▶</span>
+                <div class="diag-node diag-make">
+                  <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                  <span>具材タップ</span>
+                </div>
+                <span class="diag-arrow">▶</span>
+                <div class="diag-node diag-nori">
+                  <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                  <span>海苔を巻く</span>
+                </div>
+              </div>
+              <p class="howto-page-desc">吹き出しの注文を見て具材をタップ。光った作業台をタップして海苔を巻くと自動で提供！発車が近い客を優先しよう。</p>
+            </div>
+
+            <!-- Page 2: 先回り仕込み＆できたて -->
+            <div class="howto-page" data-page="1">
+              <h2 class="howto-page-title">② 仕込みを先回り！できたて+100点</h2>
+              <div class="howto-diagram diagram-prep">
+                <div class="diag-prep-card">
+                  <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-rice"/></svg>
+                  <strong>炊飯器</strong>
+                  <small>4秒で +3<br>上限 6</small>
+                </div>
+                <div class="diag-prep-card is-hot">
+                  <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-prep-salmon"/></svg>
+                  <strong>鮭焼き網</strong>
+                  <small>4秒 焼く<br>在庫最大 2</small>
+                </div>
+                <div class="diag-prep-card is-hot">
+                  <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-prep-tenmusu"/></svg>
+                  <strong>天ぷら鍋</strong>
+                  <small>6秒 揚げる<br>在庫最大 2</small>
+                </div>
+              </div>
+              <p class="howto-page-desc">鮭・天むすは在庫1のうちに2個目を先回り仕込みOK！完了から5秒以内に握って提供すると「できたて+100点」！</p>
+            </div>
+
+            <!-- Page 3: 作業台3枠・作り置き・廃棄 -->
+            <div class="howto-page" data-page="2">
+              <h2 class="howto-page-title">③ 作業台のやりくり＆作り置き</h2>
+              <div class="howto-diagram diagram-compare">
+                <div class="diag-compare-card is-good">
+                  <span class="diag-badge-good">作り置き</span>
+                  <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+                  <small>次の客が来たら<br><strong>自動スピード提供！</strong></small>
+                </div>
+                <div class="diag-compare-card is-bad">
+                  <span class="diag-badge-bad">廃棄</span>
+                  <div class="diag-trash-circle">
+                    <svg viewBox="0 0 24 24"><use href="#icon-trash"/></svg>
+                  </div>
+                  <small>右上のゴミ箱<br><strong>コンボが切れる</strong></small>
+                </div>
+              </div>
+              <p class="howto-page-desc">該当する客がいない完成品は作業台に作り置きされます。作業台3枠が詰まったら右上のゴミ箱で捨てられます。</p>
+            </div>
+
+            <!-- Page 4: コンボ＆後半ラッシュ -->
+            <div class="howto-page" data-page="3">
+              <h2 class="howto-page-title">④ コンボ最大2倍！90秒のラッシュ</h2>
+              <div class="howto-diagram diagram-score">
+                <div class="diag-stat-pill is-gold">
+                  <strong>×2.0</strong>
+                  <span>連続提供でUP</span>
+                </div>
+                <div class="diag-stat-pill is-blue">
+                  <strong>2個注文</strong>
+                  <span>残り40秒から</span>
+                </div>
+                <div class="diag-stat-pill is-red">
+                  <strong>-300点</strong>
+                  <span>発車切れ注意</span>
+                </div>
+              </div>
+              <p class="howto-page-desc">連続提供で得点倍率が上昇！残り30秒・10秒で発車ベルが鳴りラッシュ突入。90秒で25個以上の提供を目指そう！</p>
+            </div>
+          </div>
+
+          <div class="howto-nav">
+            <button type="button" class="howto-nav-btn" id="btn-howto-prev" disabled>◀ 前へ</button>
+            <div class="howto-dots" role="tablist" aria-label="遊び方ページ選択">
+              <button type="button" class="howto-dot is-active" data-page="0" aria-label="1ページ目"></button>
+              <button type="button" class="howto-dot" data-page="1" aria-label="2ページ目"></button>
+              <button type="button" class="howto-dot" data-page="2" aria-label="3ページ目"></button>
+              <button type="button" class="howto-dot" data-page="3" aria-label="4ページ目"></button>
+            </div>
+            <button type="button" class="howto-nav-btn" id="btn-howto-next">次へ ▶</button>
+          </div>
+        </section>
+
+        <div class="start-best" id="start-best">自己ベスト：<strong id="start-best-value">---</strong> 点</div>
+        <button type="button" class="primary-btn" id="btn-start">発車スタート！</button>
+      </div>
+    </div>
+
+    <!-- 一時停止画面（盤面をぼかして隠す） -->
+    <div class="overlay overlay-pause is-hidden" id="screen-pause">
+      <div class="modal-card pause-card">
+        <div class="pause-sign">一時停車中</div>
+        <h2 class="modal-title">ポーズ</h2>
+        <p class="pause-note">注文とタイマーは止まっています</p>
+        <div class="modal-actions">
+          <button type="button" class="primary-btn" id="btn-resume">再開する</button>
+          <button type="button" class="secondary-btn" id="btn-pause-retry">最初からやり直す</button>
+          <button type="button" class="ghost-btn" id="btn-pause-title">タイトルへ戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div class="overlay overlay-result is-hidden" id="screen-result">
+      <div class="modal-card result-card">
+        <div class="result-badge" id="result-badge">運行終了！</div>
+        <h2 class="result-score-label">スコア</h2>
+        <div class="result-score-wrap">
+          <span class="result-score" id="result-score">0</span>
+          <span class="new-best-tag is-hidden" id="new-best-tag">NEW BEST!</span>
+        </div>
+        <div class="result-best">自己ベスト：<strong id="result-best">0</strong> 点</div>
+
+        <dl class="result-stats">
+          <div class="stat-item">
+            <dt>提供数</dt>
+            <dd id="result-served">0</dd>
+          </div>
+          <div class="stat-item">
+            <dt>時間切れ</dt>
+            <dd id="result-expired">0</dd>
+          </div>
+          <div class="stat-item">
+            <dt>最大コンボ</dt>
+            <dd id="result-max-combo">0</dd>
+          </div>
+        </dl>
+
+        <p class="result-comment" id="result-comment">おつかれさまでした！</p>
+
+        <div class="modal-actions">
+          <button type="button" class="primary-btn" id="btn-retry">もう1回！</button>
+          <button type="button" class="secondary-btn" id="btn-result-title">タイトルへ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
