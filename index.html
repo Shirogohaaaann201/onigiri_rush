@@ -296,7 +296,7 @@
       </div>
 
       <div class="hud-actions">
-        <button type="button" class="icon-btn" id="btn-mute" aria-label="音の切り替え" aria-pressed="false">
+        <button type="button" class="icon-btn" id="btn-mute" aria-label="音の切り替え（BGM・SE・無音）" aria-pressed="false" data-sound-mode="all">
           <span id="mute-icon">♪</span>
         </button>
         <button type="button" class="icon-btn" id="btn-pause" aria-label="一時停止">
@@ -787,7 +787,10 @@
           </div>
         </section>
 
-        <div class="start-best" id="start-best">自己ベスト：<strong id="start-best-value">---</strong> 点</div>
+        <div class="start-best-row">
+          <div class="start-best" id="start-best">自己ベスト：<strong id="start-best-value">---</strong> 点</div>
+          <button type="button" class="ranking-pill-btn is-hidden" id="btn-start-ranking">ランキング</button>
+        </div>
         <button type="button" class="primary-btn" id="btn-start">発車スタート！</button>
       </div>
     </div>
@@ -840,8 +843,29 @@
 
         <div class="modal-actions">
           <button type="button" class="primary-btn" id="btn-retry">もう1回！</button>
-          <button type="button" class="secondary-btn" id="btn-result-title">タイトルへ</button>
+          <div class="modal-actions-row">
+            <button type="button" class="share-x-btn" id="btn-share-x">𝕏 結果をポスト</button>
+            <button type="button" class="secondary-btn is-hidden" id="btn-result-ranking">ランキング</button>
+          </div>
+          <button type="button" class="ghost-btn" id="btn-result-title">タイトルへ</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 週間ランキングモーダル受け口（CONFIG.RANKING.enabled = true で有効化） -->
+    <div class="overlay overlay-ranking is-hidden" id="screen-ranking" aria-label="週間ランキング">
+      <div class="modal-card ranking-card">
+        <div class="ranking-head">
+          <h2 class="modal-title">週間ランキング</h2>
+          <span class="ranking-period">TOP 20</span>
+        </div>
+        <form class="ranking-form is-hidden" id="ranking-form">
+          <input type="text" id="ranking-name-input" class="ranking-input" maxlength="12" placeholder="名前（12文字まで）" autocomplete="off">
+          <button type="submit" class="primary-btn ranking-submit-btn" id="btn-ranking-submit">登録</button>
+        </form>
+        <p class="ranking-status" id="ranking-status">準備中</p>
+        <ol class="ranking-list" id="ranking-list"></ol>
+        <button type="button" class="secondary-btn" id="btn-ranking-close">閉じる</button>
       </div>
     </div>
   </div>

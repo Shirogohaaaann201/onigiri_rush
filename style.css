@@ -305,6 +305,12 @@ button:focus-visible {
   border-color: #ffb3b3;
 }
 
+.icon-btn.is-se-only {
+  background: rgba(245, 158, 11, 0.36);
+  border-color: #ffd166;
+  font-size: 9px;
+}
+
 /* ===== LED電光掲示板（案内＆フェーズ表示統合） ===== */
 .led-board {
   flex: 0 0 auto;
@@ -2045,7 +2051,9 @@ button:focus-visible {
   width: 100%;
   max-width: 380px;
   max-height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   background: var(--rice-white);
   border-radius: 18px;
   border: 4px solid var(--station-blue);
@@ -2467,10 +2475,34 @@ button:focus-visible {
   to { opacity: 1; transform: translateX(0); }
 }
 
+.start-best-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .start-best {
   font-size: 13px;
   font-weight: 800;
   color: var(--station-blue);
+}
+
+.ranking-pill-btn {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--station-blue);
+  background: #e3edf8;
+  border: 1.5px solid var(--station-blue);
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+
+.ranking-pill-btn:active {
+  background: var(--station-blue);
+  color: #fff;
 }
 
 .primary-btn {
@@ -2518,7 +2550,131 @@ button:focus-visible {
   width: 100%;
   display: flex;
   flex-direction: column;
+  gap: 7px;
+}
+
+.modal-actions-row {
+  width: 100%;
+  display: flex;
   gap: 8px;
+}
+
+.modal-actions-row > button {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.share-x-btn {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #14171a;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 0 #000000;
+  white-space: nowrap;
+}
+
+.share-x-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #000000;
+}
+
+/* 週間ランキングモーダル（接続準備） */
+.ranking-card {
+  gap: 8px;
+}
+
+.ranking-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ranking-period {
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff;
+  background: var(--nori-green);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.ranking-form {
+  width: 100%;
+  display: flex;
+  gap: 6px;
+}
+
+.ranking-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid #c9bda6;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--ink);
+  background: #fff;
+}
+
+.ranking-submit-btn {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.ranking-status {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.ranking-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ranking-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #f4efe3;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.ranking-rank {
+  color: var(--station-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranking-score {
+  color: var(--nori-green);
+  font-variant-numeric: tabular-nums;
 }
 
 .pause-sign {
@@ -2811,6 +2967,66 @@ button:focus-visible {
   .rice-icon { width: 20px; height: 20px; }
   .prep-sub-icon { width: 14px; height: 14px; }
   .make-icon { width: 24px; height: 24px; margin-top: 3px; }
+}
+
+/* Xアプリ内ブラウザ×小型スマホ（高さ580px以下）向け超コンパクト対応 */
+@media (max-height: 580px) {
+  .noren-bar { display: none; }
+  .workbenches-section .section-head,
+  .ingredients-section .section-head { display: none; }
+  .hud { padding: 3px 6px; gap: 4px; }
+  .okome-badge { width: 34px; height: 34px; }
+  .okome-svg { width: 30px; height: 30px; }
+  .hud-value { font-size: 14px; }
+  .hud-label, .hud-sub { font-size: 7.5px; }
+  .icon-btn { width: 29px; height: 17px; font-size: 9.5px; }
+  .led-board { height: 19px; padding: 0 5px; }
+  .banner-toast { font-size: 9px; }
+  .led-phase { font-size: 8px; padding: 0 4px; }
+  .playfield { gap: 3px; padding: 3px 5px; }
+  .customers-section { flex: 1.32 1 0; }
+  .customer-person-svg { width: 44px; height: 34px; }
+  .customer-slot.is-double .customer-person-svg { height: 26px; }
+  .station-counter-rail { height: 16px; }
+  .station-platform { bottom: 14px; height: 11px; }
+  .station-train { bottom: 23px; }
+  .patience-wrap { height: 13px; padding: 0 3px; }
+  .speech-bubble { min-height: 24px; padding: 1.5px 2px; margin: auto 1px 3px; }
+  .order-chip { min-height: 18px; }
+  .order-icon { width: 14px; height: 14px; }
+  .order-name { font-size: 9.5px; }
+  .bench-icon { width: 24px; height: 24px; margin-top: 4px; }
+  .bench-name { font-size: 10px; }
+  .bench-action { font-size: 8.5px; }
+  .rice-bar-btn { min-height: 32px; padding: 3px 6px; gap: 5px; }
+  .rice-icon { width: 20px; height: 20px; }
+  .rice-stock { font-size: 12px; }
+  .stock-dots .dot { height: 6px; }
+  .rice-action-pill { min-width: 56px; padding: 3px 5px; font-size: 9px; }
+  .prep-sub-btn { padding: 2px 3px; gap: 1.5px; }
+  .prep-sub-icon { width: 14px; height: 14px; }
+  .fresh-slot { height: 4px; }
+  .make-btn { padding: 2px 2px 3px; }
+  .instant-tag { margin-top: 11px; font-size: 7.5px; }
+  .make-icon { width: 22px; height: 22px; margin-top: 10px; }
+  .ing-col.is-instant .make-icon { margin-top: 1px; }
+  .make-name { font-size: 10.5px; }
+  .make-action { font-size: 8px; padding: 1px; }
+  .ad-placeholder { padding: 2px 6px calc(2px + env(safe-area-inset-bottom, 0px)); }
+  .overlay { padding: 8px; }
+  .modal-card { padding: 8px 10px 10px; gap: 5px; border-width: 3px; }
+  .start-header { padding: 6px 10px; gap: 10px; }
+  .game-title { font-size: 19px; }
+  .start-mascot-badge { width: 48px; height: 48px; padding: 2px; border-width: 2px; }
+  .howto-pager { padding: 5px 7px 6px; gap: 4px; }
+  .howto-page { gap: 4px; }
+  .howto-diagram { padding: 5px 4px; }
+  .howto-page-desc { font-size: 10px; line-height: 1.32; min-height: 2.6em; }
+  .result-score { font-size: 32px; }
+  .stat-item { padding: 5px 2px; }
+  .stat-item dd { font-size: 14px; }
+  .primary-btn { padding: 9px 12px; font-size: 15px; }
+  .share-x-btn, .secondary-btn { padding: 8px 10px; font-size: 12.5px; }
 }
 
 /* 動きを減らす設定への配慮 */

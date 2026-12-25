@@ -165,17 +165,49 @@
     TUTORIAL_MAX_ELAPSED: 30,
     TOAST_HOLD_MS: 2200,
     MOOD_HOLD_SEC: 0.85,
+
+    SHARE: {
+      fallbackUrl: 'https://shirogohaaaann201.github.io/onigiri_rush/',
+      hashtag: 'おにぎり発車します',
+    },
+
+    /* Cloudflare Pages Functions + D1 接続時は enabled を true にする */
+    RANKING: {
+      enabled: false,
+      apiBaseUrl: '/api/ranking',
+      storageNameKey: 'onigiri_station_player_name',
+      maxItems: 20,
+    },
   };
 
   /* =========================================================
-   * Web Audio 効果音シンセ（外部音源ゼロ）
+   * Web Audio 効果音シンセ＋和風ポップBGM（外部音源ゼロ）
    * ========================================================= */
   const SoundFX = (() => {
     let ctx = null;
-    let muted = false;
+    // 'all': BGM+SE / 'se': SEのみ / 'mute': 完全無音
+    let soundMode = 'all';
+    let bgmTimerId = null;
+    let bgmStep = 0;
+    let bgmTempoLevel = 0; // 0: 通常 / 1: 残り30秒 / 2: 残り10秒
+
+    // 明るいヨナ抜きペンタトニック（C-D-E-G-A）32ステップ
+    const BGM_MELODY = [
+      523.25, 0, 659.25, 587.33, 523.25, 0, 783.99, 0,
+      880.00, 783.99, 659.25, 0, 587.33, 0, 523.25, 0,
+      587.33, 0, 783.99, 659.25, 880.00, 0, 1046.50, 0,
+      880.00, 783.99, 659.25, 587.33, 523.25, 0, 0, 0,
+    ];
+    const BGM_BASS = [
+      130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+      146.83, 0, 220.00, 0, 196.00, 0, 146.83, 0,
+      174.61, 0, 220.00, 0, 196.00, 0, 261.63, 0,
+      146.83, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+    ];
+    const BGM_STEP_MS = [220, 196, 176];
 
     function ensureContext() {
-      if (muted) return null;
+      if (soundMode === 'mute') return null;
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
@@ -211,21 +243,66 @@
       osc.stop(now + duration + 0.02);
     }
 
+    function scheduleNextBgmStep() {
+      if (bgmTimerId === null) return;
+      const stepMs = BGM_STEP_MS[Math.min(BGM_STEP_MS.length - 1, bgmTempoLevel)];
+      if (soundMode === 'all' && ctx && ctx.state === 'running') {
+        const mel = BGM_MELODY[bgmStep];
+        const bass = BGM_BASS[bgmStep];
+        const dur = (stepMs / 1000) * 0.85;
+        if (mel > 0) {
+          tone({ freq: mel, type: 'triangle', duration: dur, gain: 0.036 });
+        }
+        if (bass > 0) {
+          tone({ freq: bass, type: 'sine', duration: dur * 1.1, gain: 0.032 });
+        }
+      }
+      bgmStep = (bgmStep + 1) % BGM_MELODY.length;
+      bgmTimerId = window.setTimeout(scheduleNextBgmStep, stepMs);
+    }
+
+    function startBgm() {
+      if (bgmTimerId !== null) return;
+      bgmStep = 0;
+      bgmTempoLevel = 0;
+      ensureContext();
+      bgmTimerId = window.setTimeout(scheduleNextBgmStep, 120);
+    }
+
+    function stopBgm() {
+      if (bgmTimerId !== null) {
+        window.clearTimeout(bgmTimerId);
+        bgmTimerId = null;
+      }
+    }
+
+    function setBgmTempoLevel(level) {
+      bgmTempoLevel = Math.max(0, Math.min(2, level));
+    }
+
     return {
       unlock() {
         ensureContext();
       },
-      isMuted() {
-        return muted;
+      getMode() {
+        return soundMode;
       },
-      toggleMute() {
-        muted = !muted;
-        if (!muted) {
+      cycleMode() {
+        if (soundMode === 'all') {
+          soundMode = 'se';
+          tone({ freq: 587.33, duration: 0.06, gain: 0.09 });
+        } else if (soundMode === 'se') {
+          soundMode = 'mute';
+        } else {
+          soundMode = 'all';
           ensureContext();
-          tone({ freq: 660, duration: 0.07, gain: 0.1 });
+          tone({ freq: 659.25, duration: 0.07, gain: 0.1 });
         }
-        return muted;
+        return soundMode;
       },
+      startBgm,
+      stopBgm,
+      setBgmTempoLevel,
       playRollStart() {
         tone({ freq: 240, endFreq: 340, type: 'triangle', duration: 0.09, gain: 0.14 });
       },
@@ -435,7 +512,16 @@
     btnPauseRetry: document.getElementById('btn-pause-retry'),
     btnPauseTitle: document.getElementById('btn-pause-title'),
     btnRetry: document.getElementById('btn-retry'),
+    btnShareX: document.getElementById('btn-share-x'),
     btnResultTitle: document.getElementById('btn-result-title'),
+    btnStartRanking: document.getElementById('btn-start-ranking'),
+    btnResultRanking: document.getElementById('btn-result-ranking'),
+    screenRanking: document.getElementById('screen-ranking'),
+    rankingForm: document.getElementById('ranking-form'),
+    rankingNameInput: document.getElementById('ranking-name-input'),
+    rankingStatus: document.getElementById('ranking-status'),
+    rankingList: document.getElementById('ranking-list'),
+    btnRankingClose: document.getElementById('btn-ranking-close'),
 
     resultBadge: document.getElementById('result-badge'),
     resultScore: document.getElementById('result-score'),
@@ -1151,7 +1237,14 @@
       }
     }
 
-    // 残り時間の節目合図（30秒・10秒）
+    // 残り時間の節目合図（30秒・10秒）とBGMテンポ加速
+    const tempoLevel = gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining
+      ? 2
+      : gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining
+        ? 1
+        : 0;
+    SoundFX.setBgmTempoLevel(tempoLevel);
+
     if (!gameState.warned30 && gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining) {
       gameState.warned30 = true;
       SoundFX.playBell(false);
@@ -1306,6 +1399,7 @@
     } else if (gameState.phaseTimer >= goEnd) {
       hideCallout();
       setScreen('playing');
+      SoundFX.startBgm();
       spawnCustomer(0);
     }
   }
@@ -1707,6 +1801,7 @@
   function startEndingSequence() {
     gameState.phaseTimer = 0;
     clearGuides();
+    SoundFX.stopBgm();
     setScreen('ending');
     setTrainState('closing');
     showCallout('タイムアップ！', 'end');
@@ -1720,6 +1815,7 @@
       window.cancelAnimationFrame(gameState.rafId);
       gameState.rafId = null;
     }
+    SoundFX.stopBgm();
     gameState.lastTimestamp = null;
     setScreen('pause');
     if (reason) {
@@ -1731,6 +1827,7 @@
     if (gameState.screen !== 'pause') return;
     SoundFX.unlock();
     setScreen('playing');
+    SoundFX.startBgm();
     showToast('営業再開！どんどん握ろう！', 'good', 1200);
     gameState.lastTimestamp = performance.now();
     gameState.rafId = window.requestAnimationFrame(gameLoop);
@@ -1741,6 +1838,7 @@
       window.cancelAnimationFrame(gameState.rafId);
       gameState.rafId = null;
     }
+    SoundFX.stopBgm();
     gameState.lastTimestamp = null;
     clearGuides();
     hideCallout();
@@ -1805,6 +1903,7 @@
       window.cancelAnimationFrame(gameState.rafId);
       gameState.rafId = null;
     }
+    SoundFX.stopBgm();
     gameState.lastTimestamp = null;
     clearGuides();
 
@@ -1841,11 +1940,142 @@
   }
 
   /* =========================================================
+   * Xシェア投稿
+   * ========================================================= */
+  function buildShareText() {
+    const score = scoreState.score;
+    const served = scoreState.servedCount;
+    const maxCombo = scoreState.maxCombo;
+    const delay = gameState.bonusTimeAdded;
+    const comment = getResultComment();
+    const detail = delay > 0
+      ? `提供${served}個／最大${maxCombo}コンボ／延長+${delay.toFixed(1)}秒`
+      : `提供${served}個／最大${maxCombo}コンボ`;
+    return `🍙『おにぎり、発車します！』\nスコア：${score}点（${detail}）\n${comment}`;
+  }
+
+  function shareResultToX() {
+    const isLocal = /^file:|^http:\/\/(localhost|127\.0\.0\.1)/i.test(window.location.href);
+    const shareUrl = isLocal ? CONFIG.SHARE.fallbackUrl : window.location.href;
+    const params = new URLSearchParams({
+      text: buildShareText(),
+      url: shareUrl,
+      hashtags: CONFIG.SHARE.hashtag,
+    });
+    window.open(`https://twitter.com/intent/tweet?${params.toString()}`, '_blank', 'noopener,noreferrer');
+  }
+
+  /* =========================================================
+   * 週間ランキング接続準備（Cloudflare Pages Functions + D1 用受け口）
+   * CONFIG.RANKING.enabled = true にするとUI表示＆API通信が有効化される
+   * ========================================================= */
+  const RankingAPI = {
+    async fetchWeekly() {
+      const res = await fetch(`${CONFIG.RANKING.apiBaseUrl}?limit=${CONFIG.RANKING.maxItems}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+    async submitScore(name, payload) {
+      const res = await fetch(CONFIG.RANKING.apiBaseUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, ...payload }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+  };
+
+  function renderRankingRows(items) {
+    if (!dom.rankingList) return;
+    dom.rankingList.textContent = '';
+    if (!Array.isArray(items) || items.length === 0) {
+      dom.rankingStatus.textContent = 'まだ記録がありません';
+      return;
+    }
+    dom.rankingStatus.textContent = `今週のTOP ${Math.min(CONFIG.RANKING.maxItems, items.length)}`;
+    items.slice(0, CONFIG.RANKING.maxItems).forEach((row, idx) => {
+      const li = document.createElement('li');
+      li.className = 'ranking-row';
+      const rank = document.createElement('span');
+      rank.className = 'ranking-rank';
+      rank.textContent = `${idx + 1}.`;
+      const name = document.createElement('span');
+      name.className = 'ranking-name';
+      name.textContent = String(row.name || '名無しの職人');
+      const score = document.createElement('span');
+      score.className = 'ranking-score';
+      score.textContent = `${Number(row.score || 0).toLocaleString()}点`;
+      li.append(rank, name, score);
+      dom.rankingList.appendChild(li);
+    });
+  }
+
+  async function openRankingModal(allowSubmit) {
+    if (!CONFIG.RANKING.enabled || !dom.screenRanking) return;
+    dom.screenRanking.classList.remove('is-hidden');
+    if (dom.rankingForm) {
+      dom.rankingForm.classList.toggle('is-hidden', !allowSubmit);
+    }
+    if (dom.rankingStatus) dom.rankingStatus.textContent = '読み込み中…';
+    try {
+      const data = await RankingAPI.fetchWeekly();
+      renderRankingRows(data.items || data);
+    } catch {
+      if (dom.rankingStatus) dom.rankingStatus.textContent = 'ランキングを取得できませんでした';
+    }
+  }
+
+  function closeRankingModal() {
+    if (dom.screenRanking) dom.screenRanking.classList.add('is-hidden');
+  }
+
+  function initRankingUI() {
+    if (!CONFIG.RANKING.enabled) return;
+    if (dom.btnStartRanking) dom.btnStartRanking.classList.remove('is-hidden');
+    if (dom.btnResultRanking) dom.btnResultRanking.classList.remove('is-hidden');
+    try {
+      const savedName = window.localStorage.getItem(CONFIG.RANKING.storageNameKey);
+      if (savedName && dom.rankingNameInput) dom.rankingNameInput.value = savedName;
+    } catch {
+      // ストレージ無効環境を無視
+    }
+    dom.btnStartRanking?.addEventListener('click', () => openRankingModal(false));
+    dom.btnResultRanking?.addEventListener('click', () => openRankingModal(scoreState.score > 0));
+    dom.btnRankingClose?.addEventListener('click', closeRankingModal);
+    dom.rankingForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = (dom.rankingNameInput?.value || '').trim().slice(0, 12) || '名無しの職人';
+      try {
+        window.localStorage.setItem(CONFIG.RANKING.storageNameKey, name);
+      } catch {
+        // ストレージ無効環境を無視
+      }
+      if (dom.rankingStatus) dom.rankingStatus.textContent = '送信中…';
+      try {
+        await RankingAPI.submitScore(name, {
+          score: scoreState.score,
+          served: scoreState.servedCount,
+          expired: scoreState.expiredCount,
+          maxCombo: scoreState.maxCombo,
+          delaySec: gameState.bonusTimeAdded,
+        });
+        dom.rankingForm.classList.add('is-hidden');
+        const data = await RankingAPI.fetchWeekly();
+        renderRankingRows(data.items || data);
+      } catch {
+        if (dom.rankingStatus) dom.rankingStatus.textContent = '送信に失敗しました';
+      }
+    });
+  }
+
+  /* =========================================================
    * イベント登録
    * ========================================================= */
   dom.btnStart.addEventListener('click', startGame);
   dom.btnRetry.addEventListener('click', startGame);
   dom.btnPauseRetry.addEventListener('click', startGame);
+  dom.btnShareX?.addEventListener('click', shareResultToX);
   dom.btnHowtoPrev.addEventListener('click', () => setHowtoPage(howtoPage - 1));
   dom.btnHowtoNext.addEventListener('click', () => setHowtoPage(howtoPage + 1));
   dom.howtoDots.forEach((dot, idx) => {
@@ -1857,9 +2087,11 @@
   dom.btnResultTitle.addEventListener('click', goTitle);
 
   dom.btnMute.addEventListener('click', () => {
-    const isMuted = SoundFX.toggleMute();
-    dom.btnMute.setAttribute('aria-pressed', String(isMuted));
-    dom.muteIcon.textContent = isMuted ? '×' : '♪';
+    const mode = SoundFX.cycleMode();
+    dom.btnMute.dataset.soundMode = mode;
+    dom.btnMute.setAttribute('aria-pressed', String(mode === 'mute'));
+    dom.btnMute.classList.toggle('is-se-only', mode === 'se');
+    dom.muteIcon.textContent = mode === 'all' ? '♪' : mode === 'se' ? 'SE' : '×';
   });
 
   // 仕込みボタン（独立レーン）
@@ -1895,6 +2127,7 @@
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // 初期表示
+  initRankingUI();
   setHowtoPage(0);
   updateStartBestDisplay();
   renderFrame();
