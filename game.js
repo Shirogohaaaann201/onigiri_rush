@@ -89,7 +89,7 @@
 
     PHASES: [
       {
-        name: '準備運転',
+        name: '開店直後',
         start: 0,
         end: 20,
         maxCustomers: 2,
@@ -99,7 +99,7 @@
         doubleOrderChance: 0,
       },
       {
-        name: '通勤タイム',
+        name: '混み始め',
         start: 20,
         end: 50,
         maxCustomers: 3,
@@ -109,8 +109,18 @@
         doubleOrderChance: 0,
       },
       {
-        name: 'ラッシュ！',
+        name: '混雑中',
         start: 50,
+        end: 60,
+        maxCustomers: 3,
+        patienceBase: 16,
+        patienceJitter: 1.5,
+        spawnDelay: 0.7,
+        doubleOrderChance: 0.25,
+      },
+      {
+        name: '残り30秒！',
+        start: 60,
         end: 80,
         maxCustomers: 3,
         patienceBase: 16,
@@ -119,7 +129,7 @@
         doubleOrderChance: 0.25,
       },
       {
-        name: '最終ラッシュ！',
+        name: 'まもなく発車！',
         start: 80,
         end: 90,
         maxCustomers: 3,
@@ -129,6 +139,11 @@
         doubleOrderChance: 0.20,
       },
     ],
+
+    COUNTDOWN_STEP_SEC: 0.7,
+    COUNTDOWN_GO_SEC: 0.45,
+    ENDING_CLOSE_SEC: 0.45,
+    ENDING_DEPART_SEC: 0.85,
 
     DOUBLE_ORDER_PATIENCE_BONUS: 3.5,
 
@@ -256,6 +271,21 @@
           tone({ freq: baseFreq * 1.5, type: 'triangle', start: i * 0.16, duration: 0.14, gain: 0.06 });
         }
       },
+      playCountdownTick(step) {
+        if (step > 0) {
+          tone({ freq: 523.25 + (3 - step) * 80, type: 'triangle', duration: 0.12, gain: 0.14 });
+        } else {
+          // ドア開＋営業開始チャイム
+          tone({ freq: 783.99, type: 'triangle', duration: 0.12, gain: 0.16 });
+          tone({ freq: 1046.5, type: 'triangle', start: 0.08, duration: 0.22, gain: 0.16 });
+          tone({ freq: 1318.5, type: 'sine', start: 0.15, duration: 0.24, gain: 0.12 });
+        }
+      },
+      playDoorClose() {
+        tone({ freq: 880, type: 'sine', duration: 0.12, gain: 0.12 });
+        tone({ freq: 659.25, type: 'sine', start: 0.12, duration: 0.14, gain: 0.12 });
+        tone({ freq: 220, endFreq: 130, type: 'triangle', start: 0.2, duration: 0.35, gain: 0.1 });
+      },
       playFinish() {
         tone({ freq: 523.25, type: 'triangle', duration: 0.16, gain: 0.14 });
         tone({ freq: 659.25, type: 'triangle', start: 0.12, duration: 0.16, gain: 0.14 });
@@ -282,6 +312,9 @@
     nextCustomerId: 1,
     mood: 'normal',
     moodTimer: 0,
+    phaseTimer: 0,
+    countdownStep: 3,
+    trainState: 'waiting',
   };
 
   let customers = [null, null, null];
@@ -366,6 +399,9 @@
     btnPause: document.getElementById('btn-pause'),
     bannerToast: document.getElementById('banner-toast'),
     phaseBadge: document.getElementById('phase-badge'),
+    stationStage: document.getElementById('station-stage'),
+    stageCallout: document.getElementById('stage-callout'),
+    calloutText: document.getElementById('callout-text'),
     workbenchesSection: document.getElementById('workbenches-section'),
 
     screenStart: document.getElementById('screen-start'),
@@ -502,9 +538,35 @@
   }
 
   function getDefaultBannerText() {
-    if (gameState.remaining <= 10) return '発車間際！全速力で握ろう！';
-    if (gameState.remaining <= 30) return 'ラッシュ中！仕込みを先回り！';
+    if (gameState.remaining <= 10) return 'まもなく発車！急いで握ろう！';
+    if (gameState.remaining <= 30) return '残り30秒！仕込みを先回り！';
     return '仕込みを回して発車前に提供しよう！';
+  }
+
+  function setTrainState(state) {
+    gameState.trainState = state;
+    if (dom.stationStage) {
+      dom.stationStage.dataset.train = state;
+    }
+  }
+
+  function showCallout(text, variant = 'count') {
+    if (!dom.stageCallout || !dom.calloutText) return;
+    dom.calloutText.textContent = text;
+    dom.calloutText.classList.remove('is-go', 'is-end');
+    if (variant === 'go') dom.calloutText.classList.add('is-go');
+    if (variant === 'end') dom.calloutText.classList.add('is-end');
+    dom.stageCallout.classList.remove('is-hidden');
+    // アニメーション再再生
+    dom.calloutText.style.animation = 'none';
+    void dom.calloutText.offsetWidth;
+    dom.calloutText.style.animation = '';
+  }
+
+  function hideCallout() {
+    if (dom.stageCallout) {
+      dom.stageCallout.classList.add('is-hidden');
+    }
   }
 
   function setMood(mood, duration = CONFIG.MOOD_HOLD_SEC) {
@@ -991,19 +1053,20 @@
     if (!gameState.warned30 && gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining) {
       gameState.warned30 = true;
       SoundFX.playBell(false);
-      showToast('♪ 残り30秒！ラッシュ開始！', 'rush', 2600);
+      showToast('♪ 残り30秒！混み合います！', 'rush', 2600);
       setMood('panic', 1.2);
     }
     if (!gameState.warned10 && gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining) {
       gameState.warned10 = true;
       SoundFX.playBell(true);
-      showToast('♪ 残り10秒！最終発車ベル！', 'rush', 2600);
+      setTrainState('closing-soon');
+      showToast('♪ まもなく発車します！', 'rush', 2600);
       setMood('panic', 1.5);
     }
 
-    // 90秒ちょうどで終了（その瞬間の客の時間切れ減点は発生させない）
+    // 90秒ちょうどで終了演出へ（その瞬間の客の時間切れ減点は発生させない）
     if (gameState.remaining <= 0) {
-      finishGame();
+      startEndingSequence();
       return;
     }
 
@@ -1113,8 +1176,52 @@
     }
   }
 
+  function stepCountdown(dt) {
+    gameState.phaseTimer += dt;
+    const stepDur = CONFIG.COUNTDOWN_STEP_SEC;
+    const goEnd = stepDur * 3 + CONFIG.COUNTDOWN_GO_SEC;
+
+    if (gameState.countdownStep === 3 && gameState.phaseTimer >= stepDur) {
+      gameState.countdownStep = 2;
+      showCallout('2', 'count');
+      SoundFX.playCountdownTick(2);
+    } else if (gameState.countdownStep === 2 && gameState.phaseTimer >= stepDur * 2) {
+      gameState.countdownStep = 1;
+      showCallout('1', 'count');
+      SoundFX.playCountdownTick(1);
+    } else if (gameState.countdownStep === 1 && gameState.phaseTimer >= stepDur * 3) {
+      gameState.countdownStep = 0;
+      setTrainState('open');
+      showCallout('いらっしゃい！', 'go');
+      SoundFX.playCountdownTick(0);
+      showToast('ドアが開きました！注文をさばこう！', 'good', 2200);
+    } else if (gameState.phaseTimer >= goEnd) {
+      hideCallout();
+      setScreen('playing');
+      spawnCustomer(0);
+    }
+  }
+
+  function stepEnding(dt) {
+    gameState.phaseTimer += dt;
+    if (gameState.trainState === 'closing' && gameState.phaseTimer >= CONFIG.ENDING_CLOSE_SEC) {
+      setTrainState('departing');
+      // 乗車完了イメージでホームの客をフェードアウト
+      customers = [null, null, null];
+      showToast('電車が発車しました！おつかれさま！', 'info', 1200);
+    }
+    if (gameState.phaseTimer >= CONFIG.ENDING_CLOSE_SEC + CONFIG.ENDING_DEPART_SEC) {
+      hideCallout();
+      finishGame();
+    }
+  }
+
   function gameLoop(timestamp) {
-    if (gameState.screen !== 'playing') {
+    if (
+      gameState.screen !== 'playing' &&
+      gameState.screen !== 'countdown' &&
+      gameState.screen !== 'ending'
+    ) {
       gameState.rafId = null;
       return;
     }
@@ -1125,10 +1232,20 @@
     gameState.lastTimestamp = timestamp;
     const dt = Math.min(CONFIG.MAX_DT, Math.max(0, rawDt));
 
-    stepSimulation(dt);
+    if (gameState.screen === 'countdown') {
+      stepCountdown(dt);
+    } else if (gameState.screen === 'playing') {
+      stepSimulation(dt);
+    } else if (gameState.screen === 'ending') {
+      stepEnding(dt);
+    }
     renderFrame();
 
-    if (gameState.screen === 'playing') {
+    if (
+      gameState.screen === 'playing' ||
+      gameState.screen === 'countdown' ||
+      gameState.screen === 'ending'
+    ) {
       gameState.rafId = window.requestAnimationFrame(gameLoop);
     } else {
       gameState.rafId = null;
@@ -1211,7 +1328,7 @@
 
     const phase = getCurrentPhase();
     dom.phaseBadge.textContent = phase.name;
-    dom.phaseBadge.classList.toggle('is-rush', gameState.remaining <= 40 && gameState.remaining > 10);
+    dom.phaseBadge.classList.toggle('is-rush', gameState.remaining <= 30 && gameState.remaining > 10);
     dom.phaseBadge.classList.toggle('is-final', gameState.remaining <= 10);
 
     // 2. 客スロット
@@ -1221,9 +1338,11 @@
       if (!c) {
         ui.root.classList.add('is-empty');
         ui.root.classList.remove('is-warn', 'is-danger', 'is-double');
+        ui.root.setAttribute('aria-hidden', 'true');
         continue;
       }
       ui.root.classList.remove('is-empty');
+      ui.root.setAttribute('aria-hidden', 'false');
       ui.root.classList.toggle('is-double', c.items.length === 2);
       ui.root.classList.toggle('is-warn', c.timeLeft <= CONFIG.WARNINGS.customerWarnSec && c.timeLeft > CONFIG.WARNINGS.customerDangerSec);
       ui.root.classList.toggle('is-danger', c.timeLeft <= CONFIG.WARNINGS.customerDangerSec);
@@ -1446,13 +1565,30 @@
       gameState.rafId = null;
     }
     resetGameData();
-    // 開始直後に1人目の客をすぐ配置してテンポ良く始める
-    spawnCustomer(0);
-    setScreen('playing');
-    SoundFX.playBell(false);
-    showToast('発車します！最初の注文を握ろう！', 'good', 2200);
+    gameState.phaseTimer = 0;
+    gameState.countdownStep = 3;
+    setScreen('countdown');
+
+    // 右外待機→リフロー後に減速到着アニメーションを確実に発火
+    setTrainState('waiting');
+    if (dom.stationStage) void dom.stationStage.offsetWidth;
+    setTrainState('arriving');
+
+    showCallout('3', 'count');
+    SoundFX.playCountdownTick(3);
+    showToast('まもなく電車が到着します…', 'info', 0);
     renderFrame();
     gameState.rafId = window.requestAnimationFrame(gameLoop);
+  }
+
+  function startEndingSequence() {
+    gameState.phaseTimer = 0;
+    clearGuides();
+    setScreen('ending');
+    setTrainState('closing');
+    showCallout('タイムアップ！', 'end');
+    SoundFX.playDoorClose();
+    showToast('タイムアップ！ドアが閉まります', 'warn', 0);
   }
 
   function pauseGame(reason = null) {
@@ -1472,7 +1608,7 @@
     if (gameState.screen !== 'pause') return;
     SoundFX.unlock();
     setScreen('playing');
-    showToast('運転再開！', 'good', 1200);
+    showToast('営業再開！', 'good', 1200);
     gameState.lastTimestamp = performance.now();
     gameState.rafId = window.requestAnimationFrame(gameLoop);
   }
@@ -1484,6 +1620,8 @@
     }
     gameState.lastTimestamp = null;
     clearGuides();
+    hideCallout();
+    setTrainState('waiting');
     setHowtoPage(0);
     updateStartBestDisplay();
     setScreen('start');
@@ -1528,10 +1666,19 @@
   }
 
   function getResultComment() {
-    if (scoreState.servedCount >= 25) return '伝説の駅おにぎり職人！全線定刻発車！';
-    if (scoreState.servedCount >= 18) return 'すごいさばきっぷり！仕込み名人！';
-    if (scoreState.servedCount >= 12) return 'いいペース！できたてボーナスも狙ってみよう！';
-    return '次は鮭とご飯を早めに仕込んでみよう！';
+    const s = scoreState.score;
+    const served = scoreState.servedCount;
+    const expired = scoreState.expiredCount;
+    if (s >= 30000 && expired === 0) return '伝説の駅おにぎり職人！ノーミス3万点超え！';
+    if (s >= 25000 && expired === 0) return 'お見事ノーミス！伝説の職人まであと一歩！';
+    if (s >= 24000 || served >= 25) {
+      return expired === 0
+        ? '圧巻のノーミス！駅前いちばんの腕前！'
+        : 'すごいスピード！時間切れ0なら伝説級！';
+    }
+    if (s >= 16000 || served >= 18) return 'なかなかの手際！できたて＋コンボでさらに伸ばそう！';
+    if (s >= 9000 || served >= 12) return 'いいペース！先回り仕込みを意識してみよう！';
+    return '次はご飯と鮭を早めに仕込んでみよう！';
   }
 
   function finishGame() {
@@ -1558,7 +1705,7 @@
     dom.resultMaxCombo.textContent = String(scoreState.maxCombo);
     dom.resultComment.textContent = getResultComment();
     dom.newBestTag.classList.toggle('is-hidden', !scoreState.isNewBest);
-    dom.resultBadge.textContent = scoreState.isNewBest ? '新記録で終点到着！' : '終点到着！';
+    dom.resultBadge.textContent = 'タイムアップ！';
 
     SoundFX.playFinish();
     setScreen('result');

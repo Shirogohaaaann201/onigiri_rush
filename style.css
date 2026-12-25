@@ -266,23 +266,39 @@ button:focus-visible {
   border-color: #ffb3b3;
 }
 
-/* ===== トースト・アナウンス帯 ===== */
-.toast-lane {
+/* ===== LED電光掲示板（案内＆フェーズ表示統合） ===== */
+.led-board {
   flex: 0 0 auto;
-  height: 22px;
+  height: 25px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
   padding: 0 8px;
-  background: #ede4d2;
-  border-bottom: 1px solid var(--line-soft);
+  background-color: #101720;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 4px 4px;
+  border-top: 2px solid #2b394a;
+  border-bottom: 2px solid #090d12;
   overflow: hidden;
 }
 
+.led-lamp {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: #ffb703;
+  box-shadow: 0 0 6px #ffb703;
+}
+
 .banner-toast {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 11px;
   font-weight: 800;
-  color: var(--station-blue);
+  letter-spacing: 0.03em;
+  color: #ffca3a;
+  text-shadow: 0 0 5px rgba(255, 202, 58, 0.45);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -290,24 +306,53 @@ button:focus-visible {
 }
 
 .banner-toast[data-kind="good"] {
-  color: var(--nori-green);
+  color: #6ef2a6;
+  text-shadow: 0 0 5px rgba(110, 242, 166, 0.45);
 }
 
 .banner-toast[data-kind="warn"] {
-  color: var(--warn-amber);
+  color: #ffb703;
+  text-shadow: 0 0 5px rgba(255, 183, 3, 0.5);
 }
 
 .banner-toast[data-kind="error"] {
-  color: var(--ume-red);
+  color: #ff6b6b;
+  text-shadow: 0 0 6px rgba(255, 107, 107, 0.55);
 }
 
 .banner-toast[data-kind="rush"] {
-  color: var(--ume-red);
+  color: #ff7b7b;
+  text-shadow: 0 0 8px rgba(255, 80, 80, 0.7);
   animation: toastPulse 0.38s ease 2;
 }
 
 .banner-toast.is-pop {
   animation: toastPop 0.25s ease;
+}
+
+.led-phase {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #a9f5c8;
+  background: rgba(45, 106, 79, 0.45);
+  border: 1px solid rgba(110, 242, 166, 0.45);
+  padding: 1px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.led-phase.is-rush {
+  color: #ffe082;
+  background: rgba(230, 119, 0, 0.4);
+  border-color: rgba(255, 193, 7, 0.75);
+}
+
+.led-phase.is-final {
+  color: #fff;
+  background: rgba(214, 40, 40, 0.85);
+  border-color: #ffadad;
+  animation: pulseBox 0.45s infinite alternate;
 }
 
 /* ===== プレイフィールド（縦6段のうちメイン4段） ===== */
@@ -373,55 +418,264 @@ button:focus-visible {
   animation: pulseBox 0.5s infinite alternate;
 }
 
-/* ===== 1. 客エリア（吹き出しメニュー＋人物） ===== */
+/* ===== 1. 駅前カウンターステージ（1枚背景＋電車＋大きめ乗客） ===== */
 .customers-section {
-  flex: 1.32 1 0;
+  flex: 1.44 1 0;
 }
 
-.customers-grid {
+.station-stage {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  border-radius: 13px;
+  border: 2px solid #9eaab8;
+  background: #e5edf4;
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(18, 58, 99, 0.12);
+}
+
+/* 低コントラスト駅ホーム＋電車背景 */
+.station-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.station-roof {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 15%;
+  background: linear-gradient(180deg, #b8c7d6 0%, #cfdbe6 100%);
+  border-bottom: 2px solid rgba(18, 58, 99, 0.1);
+}
+
+.station-pillar {
+  position: absolute;
+  top: 14%;
+  bottom: 20px;
+  width: 10px;
+  background: rgba(154, 171, 189, 0.45);
+}
+
+.pillar-left { left: 10%; }
+.pillar-right { right: 10%; }
+
+.station-track-back {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  bottom: 34px;
+  background: linear-gradient(180deg, #dbe5ee 0%, #c8d5e1 100%);
+}
+
+/* 背景電車（到着→停車→扉開→扉閉→発車） */
+.station-train {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24%;
+  bottom: 32px;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(108%);
+  transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.station-stage[data-train="waiting"] .station-train {
+  transform: translateX(108%);
+  transition: none;
+}
+
+.station-stage[data-train="arriving"] .station-train {
+  transform: translateX(0%);
+  transition: transform 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.station-stage[data-train="open"] .station-train,
+.station-stage[data-train="closing-soon"] .station-train,
+.station-stage[data-train="closing"] .station-train {
+  transform: translateX(0%);
+}
+
+.station-stage[data-train="departing"] .station-train {
+  transform: translateX(-112%);
+  transition: transform 0.8s cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+.train-roof-line {
+  flex: 0 0 6px;
+  background: #b7c4d1;
+  border-radius: 6px 6px 0 0;
+}
+
+.train-body {
+  position: relative;
+  flex: 1 1 auto;
+  background: linear-gradient(180deg, #eff4f8 0%, #dfe8f0 70%, #cfdbe6 100%);
+  border-top: 1px solid rgba(110, 130, 150, 0.3);
+  border-bottom: 1px solid rgba(110, 130, 150, 0.35);
+  overflow: hidden;
+}
+
+.train-stripe {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56%;
+  height: 11px;
+  background: rgba(74, 128, 181, 0.42);
+}
+
+.train-window {
+  position: absolute;
+  top: 14%;
+  height: 36%;
+  width: 11%;
+  border-radius: 3px;
+  background: rgba(160, 186, 212, 0.45);
+  border: 1px solid rgba(120, 145, 170, 0.32);
+}
+
+.win-0 { left: 2%; }
+.win-1 { left: 29%; }
+.win-2 { left: 60%; }
+.win-3 { left: 87%; }
+
+.train-door-pair {
+  position: absolute;
+  top: 10%;
+  bottom: 0;
+  width: 12%;
+  border-radius: 3px 3px 0 0;
+  border: 1px solid rgba(110, 130, 150, 0.45);
+  overflow: hidden;
+  background: #d3e0ea;
+}
+
+.door-0 { left: 15%; }
+.door-1 { left: 44%; }
+.door-2 { left: 73%; }
+
+.door-interior {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #f3e4c3 0%, #d9c59e 100%);
+  opacity: 0.72;
+}
+
+.door-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(180deg, #e5edf4 0%, #cfdae5 100%);
+  border: 1px solid rgba(110, 130, 150, 0.35);
+  transform: translateX(0%);
+  transition: transform 0.38s ease-out;
+}
+
+.door-leaf::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 12%;
+  height: 34%;
+  border-radius: 2px;
+  background: rgba(160, 186, 212, 0.5);
+}
+
+.door-left { left: 0; }
+.door-right { right: 0; }
+
+.station-stage[data-train="open"] .door-left,
+.station-stage[data-train="closing-soon"] .door-left {
+  transform: translateX(-84%);
+}
+
+.station-stage[data-train="open"] .door-right,
+.station-stage[data-train="closing-soon"] .door-right {
+  transform: translateX(84%);
+}
+
+.station-stage[data-train="closing"] .door-leaf {
+  transform: translateX(0%);
+  transition: transform 0.42s ease-in;
+}
+
+.train-lamp {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(140, 155, 170, 0.45);
+}
+
+.station-stage[data-train="closing-soon"] .train-lamp {
+  background: #ff4d4f;
+  box-shadow: 0 0 6px #ff4d4f;
+  animation: pulseBox 0.28s infinite alternate;
+}
+
+.train-undercarriage {
+  flex: 0 0 7px;
+  background: #8a97a6;
+  opacity: 0.55;
+}
+
+.station-platform {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  height: 16px;
+  background: linear-gradient(180deg, #d8d1c2 0%, #c7bea9 100%);
+  border-top: 2px solid rgba(235, 195, 70, 0.55); /* うっすら点字ブロック風 */
+}
+
+/* カウンター天板（手前のゲージ帯が乗る木目） */
+.station-counter-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  background: linear-gradient(180deg, #c9a97e 0%, #b08b5c 100%);
+  border-top: 3px solid #967247;
+}
+
+/* 乗客3枠グリッド（カード枠なし・空き枠は背景をそのまま見せる） */
+.customers-grid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 4px;
+  padding: 5px 5px 3px;
 }
 
 .customer-slot {
   position: relative;
   min-height: 0;
-  background: linear-gradient(180deg, #f9f6ee 0%, #efe7d6 100%);
-  border: 2px solid #c9bda6;
-  border-radius: 12px;
-  padding: 5px 5px 5px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 2px 0 rgba(18, 58, 99, 0.12);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  justify-content: flex-end;
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
 .customer-slot.is-empty {
-  border-style: dashed;
-  border-color: #c7bba6;
-  background: rgba(255, 255, 255, 0.45);
-  box-shadow: none;
-  justify-content: center;
-  align-items: center;
-}
-
-.customer-empty-label {
-  display: none;
-  font-size: 11px;
-  font-weight: 700;
-  color: #8c8273;
-}
-
-.customer-slot.is-empty .customer-empty-label {
-  display: block;
-}
-
-.customer-slot.is-empty .customer-body {
-  display: none;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
 }
 
 .customer-body {
@@ -430,44 +684,36 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: space-between;
-  gap: 2px;
+  justify-content: flex-end;
 }
 
-.customer-slot.is-warn {
-  border-color: var(--warn-amber);
-  background: linear-gradient(180deg, #fffaf0 0%, #ffefc8 100%);
+.customer-slot.is-danger .customer-person-stage {
+  animation: dangerWiggle 0.24s infinite;
 }
 
-.customer-slot.is-danger {
-  border-color: var(--ume-red);
-  background: linear-gradient(180deg, #fff5f5 0%, #ffe0e0 100%);
-  animation: dangerWiggle 0.28s infinite;
-}
-
-.customer-slot.is-served-flash {
-  animation: cardFlashGood 0.3s ease;
+.customer-slot.is-served-flash .speech-bubble {
+  animation: bubbleFlashGood 0.3s ease;
 }
 
 .customer-slot.is-expire-flash {
-  animation: cardFlashBad 0.4s ease;
+  animation: cardFlashBad 0.35s ease;
 }
 
-/* 吹き出し（下向きしっぽ付き） */
+/* 吹き出し（純白＋太枠で低コントラスト背景からくっきり浮かせる） */
 .speech-bubble {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 36px;
+  flex: 0 0 auto;
+  min-height: 32px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   background: #ffffff;
-  border: 2px solid var(--station-blue);
+  border: 2.5px solid var(--station-blue);
   border-radius: 11px;
   padding: 3px 4px;
-  margin-bottom: 5px;
+  margin: auto 2px 5px;
   overflow: visible;
-  box-shadow: 0 2px 0 rgba(18, 58, 99, 0.14);
+  box-shadow: 0 3px 6px rgba(18, 58, 99, 0.22);
 }
 
 .speech-bubble::before {
@@ -485,7 +731,7 @@ button:focus-visible {
   content: "";
   position: absolute;
   left: 50%;
-  top: calc(100% - 2px);
+  top: calc(100% - 2.5px);
   transform: translateX(-50%);
   border-width: 6px 5px 0 5px;
   border-style: solid;
@@ -494,18 +740,28 @@ button:focus-visible {
 
 .customer-slot.is-warn .speech-bubble {
   border-color: var(--warn-amber);
+  background: #fffdf5;
 }
 
 .customer-slot.is-warn .speech-bubble::before {
   border-top-color: var(--warn-amber);
 }
 
+.customer-slot.is-warn .speech-bubble::after {
+  border-top-color: #fffdf5;
+}
+
 .customer-slot.is-danger .speech-bubble {
   border-color: var(--ume-red);
+  background: #fff5f5;
 }
 
 .customer-slot.is-danger .speech-bubble::before {
   border-top-color: var(--ume-red);
+}
+
+.customer-slot.is-danger .speech-bubble::after {
+  border-top-color: #fff5f5;
 }
 
 .order-count-pill {
@@ -518,7 +774,7 @@ button:focus-visible {
   font-weight: 900;
   padding: 1px 5px;
   border-radius: 99px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   display: none;
   z-index: 3;
 }
@@ -545,7 +801,7 @@ button:focus-visible {
   border-radius: 7px;
   background: #f8f3e9;
   border: 1px solid #dfd3bd;
-  min-height: 25px;
+  min-height: 24px;
 }
 
 .order-chip.is-served {
@@ -556,8 +812,8 @@ button:focus-visible {
 }
 
 .order-icon {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
   flex: 0 0 auto;
 }
 
@@ -580,20 +836,20 @@ button:focus-visible {
 }
 
 .customer-slot.is-double .order-chip {
-  min-height: 20px;
+  min-height: 19px;
   padding: 1px 2px;
 }
 
 .customer-slot.is-double .order-icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .customer-slot.is-double .order-name {
-  font-size: 10.5px;
+  font-size: 10px;
 }
 
-/* 人物イラスト＋カウンターライン */
+/* 大きめ乗客イラスト（カウンターのすぐ後ろに並ぶ） */
 .customer-person-stage {
   position: relative;
   flex: 0 0 auto;
@@ -601,35 +857,35 @@ button:focus-visible {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  border-bottom: 3px solid var(--counter-edge);
-  padding-top: 1px;
-  margin-bottom: 2px;
+  margin-bottom: -1px;
 }
 
 .customer-person-svg {
-  width: 56px;
-  height: 44px;
+  width: 74px;
+  height: 60px;
   display: block;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.16));
 }
 
 .customer-slot.is-double .customer-person-svg {
-  height: 36px;
+  height: 48px;
 }
 
 .person-sweat {
   display: none;
   position: absolute;
-  top: 0;
+  top: 2px;
   right: 8%;
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
   border-radius: 99px;
   background: var(--ume-red);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
   animation: pulseBox 0.35s infinite alternate;
 }
 
@@ -637,21 +893,26 @@ button:focus-visible {
   display: flex;
 }
 
+/* カウンター木目帯の上に乗るゲージ */
 .patience-wrap {
   width: 100%;
+  height: 16px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex: 0 0 auto;
+  background: rgba(255, 253, 247, 0.92);
+  border-radius: 99px;
+  padding: 0 5px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
 }
 
 .patience-bar {
   flex: 1 1 auto;
-  height: 8px;
-  background: #e5dfd3;
+  height: 7px;
+  background: #dfd8c8;
   border-radius: 99px;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .patience-fill {
@@ -672,16 +933,63 @@ button:focus-visible {
 
 .patience-sec {
   flex: 0 0 auto;
-  min-width: 24px;
+  min-width: 22px;
   text-align: right;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
 .customer-slot.is-danger .patience-sec {
   color: var(--ume-red);
+}
+
+/* カウントダウン／タイムアップ表示（後ろの電車がそのまま見える） */
+.stage-callout {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.callout-badge {
+  background: rgba(18, 58, 99, 0.92);
+  color: #fff;
+  border: 3px solid #ffd166;
+  border-radius: 16px;
+  padding: 6px 22px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  animation: calloutPop 0.28s ease-out;
+}
+
+.callout-badge.is-go {
+  background: var(--nori-green);
+  border-color: #fff;
+  font-size: 24px;
+}
+
+.callout-badge.is-end {
+  background: var(--ume-red);
+  border-color: #ffd166;
+  font-size: 24px;
+}
+
+@keyframes bubbleFlashGood {
+  0% { background: #d3f9d8; }
+  100% { background: #ffffff; }
+}
+
+@keyframes calloutPop {
+  0% { transform: scale(0.7); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 /* 浮遊ポップアップ */
@@ -2259,23 +2567,32 @@ button:focus-visible {
   .hud-label { font-size: 8px; }
   .hud-sub { font-size: 8px; }
   .icon-btn { width: 30px; height: 19px; font-size: 10px; }
-  .toast-lane { height: 19px; }
-  .banner-toast { font-size: 10px; }
+  .led-board { height: 21px; padding: 0 6px; gap: 5px; }
+  .banner-toast { font-size: 9.5px; }
+  .led-phase { font-size: 8.5px; padding: 1px 5px; }
   .playfield { gap: 4px; padding: 4px 6px; }
   .section { gap: 2px; }
-  .section-title, .station-tag, .phase-badge { font-size: 9px; }
-  .customer-slot { padding: 4px 4px 4px; }
-  .speech-bubble { min-height: 30px; padding: 2px 3px; margin-bottom: 4px; }
+  .section-title { font-size: 9px; }
+  .customers-section { flex: 1.38 1 0; }
+  .customers-grid { padding: 4px 4px 2px; gap: 3px; }
+  .station-counter-rail { height: 18px; }
+  .station-platform { bottom: 16px; height: 13px; }
+  .station-train { bottom: 26px; }
+  .speech-bubble { min-height: 28px; padding: 2px 3px; margin: auto 1px 4px; }
   .speech-bubble::before { border-width: 6px 5px 0 5px; }
   .speech-bubble::after { border-width: 5px 4px 0 4px; }
-  .customer-person-svg { width: 46px; height: 34px; }
-  .customer-slot.is-double .customer-person-svg { height: 28px; }
-  .order-chip { min-height: 21px; padding: 1px 2px; }
-  .order-icon { width: 17px; height: 17px; }
-  .order-name { font-size: 10.5px; }
-  .customer-slot.is-double .order-chip { min-height: 18px; }
-  .customer-slot.is-double .order-icon { width: 14px; height: 14px; }
-  .patience-bar { height: 6px; }
+  .customer-person-svg { width: 58px; height: 46px; }
+  .customer-slot.is-double .customer-person-svg { height: 38px; }
+  .order-chip { min-height: 20px; padding: 1px 2px; }
+  .order-icon { width: 16px; height: 16px; }
+  .order-name { font-size: 10px; }
+  .customer-slot.is-double .order-chip { min-height: 17px; }
+  .customer-slot.is-double .order-icon { width: 13px; height: 13px; }
+  .patience-wrap { height: 14px; padding: 0 4px; }
+  .patience-bar { height: 5.5px; }
+  .patience-sec { font-size: 8.5px; min-width: 19px; }
+  .callout-badge { font-size: 26px; padding: 5px 18px; }
+  .callout-badge.is-go, .callout-badge.is-end { font-size: 20px; }
   .bench-main { padding: 3px 4px 4px; }
   .bench-icon { width: 31px; height: 31px; margin-top: 6px; }
   .bench-name { font-size: 11px; }
@@ -2320,8 +2637,8 @@ button:focus-visible {
 /* 極小高さ端末向け微調整（高さ610px以下） */
 @media (max-height: 610px) {
   .noren-bar { height: 14px; }
-  .customer-person-svg { width: 36px; height: 26px; }
-  .customer-slot.is-double .customer-person-svg { height: 22px; }
+  .customer-person-svg { width: 48px; height: 36px; }
+  .customer-slot.is-double .customer-person-svg { height: 30px; }
   .bench-icon { width: 26px; height: 26px; margin-top: 5px; }
   .rice-bar-btn { min-height: 34px; }
   .rice-icon { width: 20px; height: 20px; }

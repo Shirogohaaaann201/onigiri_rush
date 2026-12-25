@@ -259,7 +259,7 @@
 
       <div class="hud-board">
         <div class="hud-cell hud-time" id="hud-time-box">
-          <span class="hud-label">発車まで</span>
+          <span class="hud-label">残り時間</span>
           <span class="hud-value" id="hud-time">90.0</span>
         </div>
         <div class="hud-cell hud-score">
@@ -283,108 +283,155 @@
       </div>
     </header>
 
-    <!-- 駅アナウンス／状況フィードバック帯 -->
-    <div class="toast-lane" aria-live="polite">
-      <div class="banner-toast" id="banner-toast" data-kind="info">まもなく発車します！</div>
+    <!-- LED電光掲示板（案内＆フェーズ表示を1本に統合） -->
+    <div class="led-board" id="led-board" aria-live="polite">
+      <span class="led-lamp" id="led-lamp" aria-hidden="true"></span>
+      <div class="banner-toast" id="banner-toast" data-kind="info">まもなく電車が到着します</div>
+      <span class="led-phase" id="phase-badge">開店直後</span>
     </div>
 
     <!-- メインプレイエリア -->
     <main class="playfield">
-      <!-- 1. 客エリア（最大3人） -->
+      <!-- 1. 駅前カウンターステージ（1枚背景＋開閉する電車＋大きめ乗客3枠） -->
       <section class="section customers-section" aria-label="お待ちのお客様">
-        <div class="section-head">
-          <span class="station-tag">1番線ホーム</span>
-          <span class="phase-badge" id="phase-badge">準備運転</span>
-        </div>
-        <div class="customers-grid">
-          <div class="customer-slot is-empty" id="customer-slot-0" data-slot="0">
-            <div class="customer-empty-label">待機中…</div>
-            <div class="customer-body">
-              <div class="speech-bubble">
-                <span class="order-count-pill">2個!</span>
-                <div class="customer-orders">
-                  <div class="order-chip">
-                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
-                    <span class="order-name">梅</span>
-                    <span class="order-check">✓</span>
-                  </div>
-                  <div class="order-chip is-hidden">
-                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
-                    <span class="order-name">昆布</span>
-                    <span class="order-check">✓</span>
-                  </div>
+        <div class="station-stage" id="station-stage" data-train="waiting">
+          <!-- 低コントラスト背景：駅ホーム屋根・柱・電車・カウンター -->
+          <div class="station-bg" aria-hidden="true">
+            <div class="station-roof"></div>
+            <div class="station-pillar pillar-left"></div>
+            <div class="station-pillar pillar-right"></div>
+            <div class="station-track-back"></div>
+
+            <!-- 背景電車（到着→停車→扉開→扉閉→発車） -->
+            <div class="station-train">
+              <div class="train-roof-line"></div>
+              <div class="train-body">
+                <div class="train-stripe"></div>
+                <div class="train-window win-0"></div>
+                <div class="train-door-pair door-0">
+                  <div class="door-interior"></div>
+                  <div class="door-leaf door-left"></div>
+                  <div class="door-leaf door-right"></div>
+                  <div class="train-lamp"></div>
                 </div>
+                <div class="train-window win-1"></div>
+                <div class="train-door-pair door-1">
+                  <div class="door-interior"></div>
+                  <div class="door-leaf door-left"></div>
+                  <div class="door-leaf door-right"></div>
+                  <div class="train-lamp"></div>
+                </div>
+                <div class="train-window win-2"></div>
+                <div class="train-door-pair door-2">
+                  <div class="door-interior"></div>
+                  <div class="door-leaf door-left"></div>
+                  <div class="door-leaf door-right"></div>
+                  <div class="train-lamp"></div>
+                </div>
+                <div class="train-window win-3"></div>
               </div>
-              <div class="customer-person-stage">
-                <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-0"/></svg>
-                <span class="person-sweat" aria-hidden="true">!</span>
-              </div>
-              <div class="patience-wrap">
-                <div class="patience-bar"><div class="patience-fill"></div></div>
-                <span class="patience-sec">25s</span>
-              </div>
+              <div class="train-undercarriage"></div>
             </div>
-            <div class="popup-layer"></div>
+
+            <!-- プラットフォーム床 -->
+            <div class="station-platform"></div>
+            <!-- カウンター天板（手前の発車ゲージが乗る木目帯） -->
+            <div class="station-counter-rail"></div>
           </div>
 
-          <div class="customer-slot is-empty" id="customer-slot-1" data-slot="1">
-            <div class="customer-empty-label">待機中…</div>
-            <div class="customer-body">
-              <div class="speech-bubble">
-                <span class="order-count-pill">2個!</span>
-                <div class="customer-orders">
-                  <div class="order-chip">
-                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
-                    <span class="order-name">梅</span>
-                    <span class="order-check">✓</span>
-                  </div>
-                  <div class="order-chip is-hidden">
-                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
-                    <span class="order-name">昆布</span>
-                    <span class="order-check">✓</span>
+          <!-- 乗客3枠（カード枠・待機中表示なし） -->
+          <div class="customers-grid">
+            <div class="customer-slot is-empty" id="customer-slot-0" data-slot="0">
+              <div class="customer-body">
+                <div class="speech-bubble">
+                  <span class="order-count-pill">2個!</span>
+                  <div class="customer-orders">
+                    <div class="order-chip">
+                      <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                      <span class="order-name">梅</span>
+                      <span class="order-check">✓</span>
+                    </div>
+                    <div class="order-chip is-hidden">
+                      <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+                      <span class="order-name">昆布</span>
+                      <span class="order-check">✓</span>
+                    </div>
                   </div>
                 </div>
+                <div class="customer-person-stage">
+                  <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-0"/></svg>
+                  <span class="person-sweat" aria-hidden="true">!</span>
+                </div>
+                <div class="patience-wrap">
+                  <div class="patience-bar"><div class="patience-fill"></div></div>
+                  <span class="patience-sec">25s</span>
+                </div>
               </div>
-              <div class="customer-person-stage">
-                <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-1"/></svg>
-                <span class="person-sweat" aria-hidden="true">!</span>
-              </div>
-              <div class="patience-wrap">
-                <div class="patience-bar"><div class="patience-fill"></div></div>
-                <span class="patience-sec">25s</span>
-              </div>
+              <div class="popup-layer"></div>
             </div>
-            <div class="popup-layer"></div>
+
+            <div class="customer-slot is-empty" id="customer-slot-1" data-slot="1">
+              <div class="customer-body">
+                <div class="speech-bubble">
+                  <span class="order-count-pill">2個!</span>
+                  <div class="customer-orders">
+                    <div class="order-chip">
+                      <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                      <span class="order-name">梅</span>
+                      <span class="order-check">✓</span>
+                    </div>
+                    <div class="order-chip is-hidden">
+                      <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+                      <span class="order-name">昆布</span>
+                      <span class="order-check">✓</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="customer-person-stage">
+                  <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-1"/></svg>
+                  <span class="person-sweat" aria-hidden="true">!</span>
+                </div>
+                <div class="patience-wrap">
+                  <div class="patience-bar"><div class="patience-fill"></div></div>
+                  <span class="patience-sec">25s</span>
+                </div>
+              </div>
+              <div class="popup-layer"></div>
+            </div>
+
+            <div class="customer-slot is-empty" id="customer-slot-2" data-slot="2">
+              <div class="customer-body">
+                <div class="speech-bubble">
+                  <span class="order-count-pill">2個!</span>
+                  <div class="customer-orders">
+                    <div class="order-chip">
+                      <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
+                      <span class="order-name">梅</span>
+                      <span class="order-check">✓</span>
+                    </div>
+                    <div class="order-chip is-hidden">
+                      <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
+                      <span class="order-name">昆布</span>
+                      <span class="order-check">✓</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="customer-person-stage">
+                  <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-2"/></svg>
+                  <span class="person-sweat" aria-hidden="true">!</span>
+                </div>
+                <div class="patience-wrap">
+                  <div class="patience-bar"><div class="patience-fill"></div></div>
+                  <span class="patience-sec">25s</span>
+                </div>
+              </div>
+              <div class="popup-layer"></div>
+            </div>
           </div>
 
-          <div class="customer-slot is-empty" id="customer-slot-2" data-slot="2">
-            <div class="customer-empty-label">待機中…</div>
-            <div class="customer-body">
-              <div class="speech-bubble">
-                <span class="order-count-pill">2個!</span>
-                <div class="customer-orders">
-                  <div class="order-chip">
-                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
-                    <span class="order-name">梅</span>
-                    <span class="order-check">✓</span>
-                  </div>
-                  <div class="order-chip is-hidden">
-                    <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
-                    <span class="order-name">昆布</span>
-                    <span class="order-check">✓</span>
-                  </div>
-                </div>
-              </div>
-              <div class="customer-person-stage">
-                <svg class="customer-person-svg" viewBox="0 0 80 64" aria-hidden="true"><use href="#icon-person-2"/></svg>
-                <span class="person-sweat" aria-hidden="true">!</span>
-              </div>
-              <div class="patience-wrap">
-                <div class="patience-bar"><div class="patience-fill"></div></div>
-                <span class="patience-sec">25s</span>
-              </div>
-            </div>
-            <div class="popup-layer"></div>
+          <!-- 開始カウントダウン／タイムアップ表示（背景電車が見える透明オーバーレイ） -->
+          <div class="stage-callout is-hidden" id="stage-callout" aria-live="assertive">
+            <span class="callout-badge" id="callout-text">3</span>
           </div>
         </div>
       </section>
@@ -692,7 +739,7 @@
     <!-- 一時停止画面（盤面をぼかして隠す） -->
     <div class="overlay overlay-pause is-hidden" id="screen-pause">
       <div class="modal-card pause-card">
-        <div class="pause-sign">一時停車中</div>
+        <div class="pause-sign">一時停止中</div>
         <h2 class="modal-title">ポーズ</h2>
         <p class="pause-note">注文とタイマーは止まっています</p>
         <div class="modal-actions">
@@ -706,7 +753,7 @@
     <!-- 結果画面 -->
     <div class="overlay overlay-result is-hidden" id="screen-result">
       <div class="modal-card result-card">
-        <div class="result-badge" id="result-badge">運行終了！</div>
+        <div class="result-badge" id="result-badge">タイムアップ！</div>
         <h2 class="result-score-label">スコア</h2>
         <div class="result-score-wrap">
           <span class="result-score" id="result-score">0</span>
