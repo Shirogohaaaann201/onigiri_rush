@@ -708,13 +708,6 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  transition: opacity 0.22s ease, transform 0.22s ease;
-}
-
-.customer-slot.is-empty {
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
 }
 
 .customer-body {
@@ -724,6 +717,20 @@ button:focus-visible {
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-end;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* 空席時は遷移なしで即非表示（退場アニメ終了後の1フレーム残像を根絶） */
+.customer-slot.is-empty {
+  pointer-events: none;
+}
+
+.customer-slot.is-empty .customer-body {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: none;
 }
 
 .customer-slot.is-danger .customer-person-stage {
@@ -732,11 +739,6 @@ button:focus-visible {
 
 .customer-slot.is-served-flash .speech-bubble {
   animation: bubbleFlashGood 0.3s ease;
-}
-
-.customer-slot.is-expire-flash {
-  border-radius: 12px;
-  animation: expirePuff 0.42s ease-out;
 }
 
 /* 吹き出し（純白＋太枠で低コントラスト背景からくっきり浮かせる） */
@@ -904,7 +906,6 @@ button:focus-visible {
   width: 74px;
   height: 60px;
   display: block;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.16));
 }
 
 .customer-slot.is-double .customer-person-svg {
@@ -931,9 +932,11 @@ button:focus-visible {
 
 /* 時間切れ退場アニメーション（吹き出し・ゲージを隠して人物だけ走り去る） */
 .customer-slot.is-leaving {
-  opacity: 1;
-  transform: none;
   pointer-events: none;
+}
+
+.customer-slot.is-leaving .customer-body {
+  transition: none;
 }
 
 .customer-slot.is-leaving .speech-bubble,
@@ -942,6 +945,7 @@ button:focus-visible {
 }
 
 .customer-slot.is-leaving .customer-person-stage {
+  will-change: transform, opacity;
   animation: leaveDash 0.55s ease-in forwards;
 }
 
@@ -1042,13 +1046,14 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 340px;
+  width: 344px;
   max-width: 94%;
-  height: 126px;
+  height: 146px;
   animation: cutinBurstPop 0.32s cubic-bezier(0.2, 1.35, 0.35, 1) forwards;
 }
 
-.cutin-burst-svg {
+.cutin-burst-svg,
+.cutin-count-svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1058,6 +1063,18 @@ button:focus-visible {
   stroke-width: 5;
   stroke-linejoin: round;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.36));
+}
+
+.cutin-count-svg {
+  display: none;
+}
+
+.cutin-overlay[data-variant="count"] .cutin-burst-svg {
+  display: none;
+}
+
+.cutin-overlay[data-variant="count"] .cutin-count-svg {
+  display: block;
 }
 
 .cutin-overlay[data-variant="go"] .cutin-burst-svg {
@@ -1071,8 +1088,8 @@ button:focus-visible {
 }
 
 .cutin-overlay[data-variant="count"] .cutin-burst-wrap {
-  width: 150px;
-  height: 120px;
+  width: 186px;
+  height: 168px;
 }
 
 .cutin-text {
@@ -1097,17 +1114,8 @@ button:focus-visible {
 }
 
 .cutin-overlay[data-variant="count"] .cutin-text {
-  font-size: 56px;
-}
-
-.result-delay-chip {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--nori-green);
-  background: #e1f5e9;
-  border: 1.5px solid var(--nori-light);
-  padding: 2px 10px;
-  border-radius: 99px;
+  font-size: 52px;
+  line-height: 1;
 }
 
 @keyframes bubbleFlashGood {
@@ -2067,10 +2075,10 @@ button:focus-visible {
 .start-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: center;
+  gap: 16px;
   text-align: left;
-  padding: 10px 12px;
+  padding: 12px 16px;
 }
 
 .start-header-text {
@@ -2084,29 +2092,35 @@ button:focus-visible {
   background: rgba(255, 255, 255, 0.18);
   padding: 2px 9px;
   border-radius: 99px;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .game-title {
   margin: 0;
   font-size: 24px;
-  line-height: 1.12;
+  line-height: 1.16;
   font-weight: 900;
   letter-spacing: 0.02em;
 }
 
-.game-sub {
-  display: inline-block;
-  margin-top: 3px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #ffd166;
+.start-mascot-badge {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 3px solid #ffd166;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  padding: 4px;
 }
 
 .start-okome {
-  flex: 0 0 auto;
-  width: 66px;
-  height: 66px;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 /* 遊び方4ページ図解カルーセル */
@@ -2143,27 +2157,34 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* 全4ページを重ねて最大高さに自動固定し、切替時のカクつきをゼロにする */
 .howto-viewport {
   position: relative;
   width: 100%;
-  min-height: 174px;
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
   touch-action: pan-y;
 }
 
 .howto-page {
-  display: none;
+  grid-area: 1 / 1;
   width: 100%;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  animation: pageFadeIn 0.2s ease;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
 }
 
 .howto-page.is-active {
-  display: flex;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .howto-page-title {
@@ -2178,7 +2199,7 @@ button:focus-visible {
   width: 100%;
   flex: 1 1 auto;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   gap: 6px;
   background: #fffdf7;
@@ -2190,26 +2211,28 @@ button:focus-visible {
 .howto-page-desc {
   margin: 0;
   font-size: 11.5px;
-  line-height: 1.42;
+  line-height: 1.44;
   font-weight: 700;
   color: #464037;
   text-align: left;
   width: 100%;
+  min-height: 3.0em;
 }
 
-/* 図解1：フロー */
+/* 図解1：フロー（3つの色枠の高さを完全に揃える） */
 .diag-node {
   flex: 1 1 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   background: #f4efe3;
   border: 1.5px solid #d5cab6;
   border-radius: 9px;
-  padding: 5px 3px;
-  font-size: 10px;
+  padding: 6px 3px;
+  font-size: 9.5px;
   font-weight: 900;
   color: var(--ink);
 }
@@ -2258,6 +2281,7 @@ button:focus-visible {
 
 .diag-arrow {
   flex: 0 0 auto;
+  align-self: center;
   font-size: 11px;
   font-weight: 900;
   color: var(--station-blue);
@@ -2267,14 +2291,17 @@ button:focus-visible {
 .diagram-prep {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
   gap: 5px;
 }
 
 .diag-prep-card {
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
   background: #f6f1e6;
   border: 1.5px solid #c9bda6;
   border-radius: 9px;
@@ -2289,7 +2316,7 @@ button:focus-visible {
 }
 
 .diag-prep-card small {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -2298,13 +2325,16 @@ button:focus-visible {
 .diagram-compare {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  align-items: stretch;
   gap: 8px;
 }
 
 .diag-compare-card {
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   border-radius: 9px;
   padding: 6px 4px;
@@ -2356,24 +2386,26 @@ button:focus-visible {
 .diagram-score {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  align-items: stretch;
   gap: 5px;
 }
 
 .diag-stat-pill {
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   border-radius: 10px;
-  padding: 10px 4px;
+  padding: 8px 4px;
   color: #fff;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
 }
 
 .diag-stat-pill strong {
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 900;
   line-height: 1.1;
 }
@@ -2564,29 +2596,31 @@ button:focus-visible {
   width: 100%;
   margin: 2px 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
 }
 
 .stat-item {
   background: #f4efe3;
   border: 1.5px solid #dfd3bc;
   border-radius: 10px;
-  padding: 8px 4px;
+  padding: 7px 2px;
 }
 
 .stat-item dt {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
   color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .stat-item dd {
   margin: 2px 0 0;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 900;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .result-comment {
@@ -2669,11 +2703,6 @@ button:focus-visible {
   100% { background: var(--card-bg); }
 }
 
-@keyframes expirePuff {
-  0% { background: radial-gradient(circle at 50% 62%, rgba(255, 135, 135, 0.48) 0%, rgba(255, 135, 135, 0) 70%); }
-  100% { background: radial-gradient(circle at 50% 62%, rgba(255, 135, 135, 0) 0%, rgba(255, 135, 135, 0) 70%); }
-}
-
 @keyframes toastPop {
   0% { transform: scale(0.9); }
   60% { transform: scale(1.06); }
@@ -2726,10 +2755,11 @@ button:focus-visible {
   .patience-bar { height: 5.5px; }
   .patience-sec { font-size: 8.5px; min-width: 19px; }
   .cutin-band { height: 74px; }
-  .cutin-burst-wrap { width: 290px; height: 106px; }
+  .cutin-burst-wrap { width: 300px; height: 124px; }
+  .cutin-overlay[data-variant="count"] .cutin-burst-wrap { width: 160px; height: 144px; }
   .cutin-overlay[data-variant="go"] .cutin-text,
   .cutin-overlay[data-variant="end"] .cutin-text { font-size: 28px; }
-  .cutin-overlay[data-variant="count"] .cutin-text { font-size: 48px; }
+  .cutin-overlay[data-variant="count"] .cutin-text { font-size: 46px; }
   .bench-main { padding: 3px 4px 4px; }
   .bench-icon { width: 31px; height: 31px; margin-top: 6px; }
   .bench-name { font-size: 11px; }
@@ -2757,17 +2787,17 @@ button:focus-visible {
   .ad-placeholder { padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); }
   .ad-box { height: 50px; }
   .modal-card { padding: 10px 12px 12px; gap: 7px; }
-  .start-header { padding: 8px 10px; }
+  .start-header { padding: 9px 12px; gap: 12px; }
   .game-title { font-size: 21px; }
-  .start-okome { width: 54px; height: 54px; }
+  .start-mascot-badge { width: 60px; height: 60px; padding: 3px; }
   .howto-pager { padding: 6px 8px 7px; gap: 5px; }
-  .howto-viewport { min-height: 156px; }
   .howto-page { gap: 6px; }
   .howto-page-title { font-size: 13px; }
   .howto-diagram { padding: 6px 4px; }
-  .howto-page-desc { font-size: 10.5px; line-height: 1.36; }
+  .howto-page-desc { font-size: 10.5px; line-height: 1.38; min-height: 2.8em; }
   .diag-icon { width: 28px; height: 28px; }
   .diag-person { width: 28px; height: 22px; }
+  .stat-item dd { font-size: 15px; }
   .primary-btn { padding: 11px 14px; font-size: 16px; }
 }
 
@@ -2781,7 +2811,6 @@ button:focus-visible {
   .rice-icon { width: 20px; height: 20px; }
   .prep-sub-icon { width: 14px; height: 14px; }
   .make-icon { width: 24px; height: 24px; margin-top: 3px; }
-  .howto-viewport { min-height: 140px; }
 }
 
 /* 動きを減らす設定への配慮 */

@@ -1128,7 +1128,6 @@
 
     SoundFX.playExpire();
     setMood('shock', 1.1);
-    pulseClass(dom.customerSlots[slotIdx].root, 'is-expire-flash', 420);
     spawnPopup(slotIdx, `発車! -${CONFIG.SCORE.expirePenalty}`, 'bad');
     const msg = expired && expired.temper === 'angry'
       ? 'プンプン！お客さんが帰っちゃった！'
@@ -1252,18 +1251,21 @@
       }
     }
 
-    // 空き枠の客補充（全員さばききったら次の客を早めに呼ぶ）
+    // 空き枠の客補充（全員さばききったら次の客を早めに呼ぶ／退場中スロットは上書きしない）
     const phase = getCurrentPhase();
     let activeCount = customers.filter(Boolean).length;
     if (activeCount === 0) {
-      let minIdx = 0;
-      for (let s = 1; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
-        if (slotSpawnTimers[s] < slotSpawnTimers[minIdx]) minIdx = s;
+      let minIdx = -1;
+      for (let s = 0; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
+        if (leavingCustomers[s]) continue;
+        if (minIdx === -1 || slotSpawnTimers[s] < slotSpawnTimers[minIdx]) minIdx = s;
       }
-      slotSpawnTimers[minIdx] = Math.min(slotSpawnTimers[minIdx], CONFIG.EMPTY_BOARD_SPAWN_DELAY);
+      if (minIdx !== -1) {
+        slotSpawnTimers[minIdx] = Math.min(slotSpawnTimers[minIdx], CONFIG.EMPTY_BOARD_SPAWN_DELAY);
+      }
     }
     for (let s = 0; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
-      if (customers[s]) continue;
+      if (customers[s] || leavingCustomers[s]) continue;
       if (slotSpawnTimers[s] > 0) {
         slotSpawnTimers[s] = Math.max(0, slotSpawnTimers[s] - dt);
       }
@@ -1821,12 +1823,10 @@
     dom.resultExpired.textContent = String(scoreState.expiredCount);
     dom.resultMaxCombo.textContent = String(scoreState.maxCombo);
     dom.resultComment.textContent = getResultComment();
-    if (dom.resultDelayChip && dom.resultDelaySec) {
-      const hasDelay = gameState.bonusTimeAdded > 0;
-      dom.resultDelayChip.classList.toggle('is-hidden', !hasDelay);
-      if (hasDelay) {
-        dom.resultDelaySec.textContent = `+${gameState.bonusTimeAdded.toFixed(1)}秒`;
-      }
+    if (dom.resultDelaySec) {
+      dom.resultDelaySec.textContent = gameState.bonusTimeAdded > 0
+        ? `+${gameState.bonusTimeAdded.toFixed(1)}s`
+        : '0.0s';
     }
     dom.newBestTag.classList.toggle('is-hidden', !scoreState.isNewBest);
     dom.resultBadge.textContent = 'タイムアップ！';

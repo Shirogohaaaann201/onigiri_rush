@@ -648,8 +648,11 @@
     <div class="cutin-overlay is-hidden" id="cutin-overlay" data-variant="count" aria-live="assertive">
       <div class="cutin-band"></div>
       <div class="cutin-burst-wrap">
-        <svg class="cutin-burst-svg" viewBox="0 0 360 130" aria-hidden="true">
-          <polygon points="180,4 202,22 232,6 244,28 278,14 282,38 320,28 312,54 352,64 316,78 338,104 296,98 292,122 256,104 236,126 206,106 180,126 154,106 124,126 104,104 68,122 64,98 22,104 44,78 8,64 48,54 40,28 78,38 82,14 116,28 128,6 158,22"/>
+        <svg class="cutin-burst-svg" viewBox="0 0 360 150" aria-hidden="true">
+          <polygon points="180,5 204,24 234,7 246,32 280,16 286,44 322,32 316,60 352,75 318,90 338,118 296,112 292,140 256,120 236,144 206,122 180,145 154,122 124,144 104,120 68,140 64,112 22,118 42,90 8,75 44,60 38,32 74,44 80,16 114,32 126,7 156,24"/>
+        </svg>
+        <svg class="cutin-count-svg" viewBox="0 0 200 180" aria-hidden="true">
+          <polygon points="100,6 122,30 156,18 158,50 190,62 170,90 190,118 158,130 156,162 122,150 100,174 78,150 44,162 42,130 10,118 30,90 10,62 42,50 44,18 78,30"/>
         </svg>
         <span class="cutin-text" id="callout-text">3</span>
       </div>
@@ -662,16 +665,17 @@
           <div class="start-header-text">
             <span class="station-line">駅前おにぎり屋</span>
             <h1 class="game-title">おにぎり、<br>発車します！</h1>
-            <span class="game-sub">90秒スコアアタック</span>
           </div>
-          <svg class="start-okome" viewBox="0 0 80 80" aria-hidden="true">
-            <use href="#icon-okome"/>
-            <circle cx="31" cy="36" r="2.8" fill="#2d2a26"/>
-            <circle cx="49" cy="36" r="2.8" fill="#2d2a26"/>
-            <path d="M33 42 Q40 48 47 42" fill="none" stroke="#2d2a26" stroke-width="2.5" stroke-linecap="round"/>
-            <circle cx="24" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
-            <circle cx="56" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
-          </svg>
+          <div class="start-mascot-badge" aria-hidden="true">
+            <svg class="start-okome" viewBox="0 0 80 80">
+              <use href="#icon-okome"/>
+              <circle cx="31" cy="36" r="2.8" fill="#2d2a26"/>
+              <circle cx="49" cy="36" r="2.8" fill="#2d2a26"/>
+              <path d="M33 42 Q40 48 47 42" fill="none" stroke="#2d2a26" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="24" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
+              <circle cx="56" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
+            </svg>
+          </div>
         </div>
 
         <!-- 遊び方4ページ図解カルーセル -->
@@ -682,21 +686,21 @@
           </div>
 
           <div class="howto-viewport" id="howto-viewport">
-            <!-- Page 1: 基本の3ステップ -->
+            <!-- Page 1: 基本の流れ -->
             <div class="howto-page is-active" data-page="0">
-              <h2 class="howto-page-title">① 注文→握る→海苔を巻く！</h2>
+              <h2 class="howto-page-title">基本の流れ</h2>
               <div class="howto-diagram diagram-flow">
                 <div class="diag-node diag-customer">
                   <div class="diag-bubble">
                     <svg viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
                   </div>
                   <svg class="diag-person" viewBox="0 0 80 64"><use href="#icon-person-1"/><use href="#pface-calm"/></svg>
-                  <span>注文</span>
+                  <span>注文を見る</span>
                 </div>
                 <span class="diag-arrow">▶</span>
                 <div class="diag-node diag-make">
                   <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
-                  <span>具材タップ</span>
+                  <span>具材をタップ</span>
                 </div>
                 <span class="diag-arrow">▶</span>
                 <div class="diag-node diag-nori">
@@ -704,70 +708,70 @@
                   <span>海苔を巻く</span>
                 </div>
               </div>
-              <p class="howto-page-desc">吹き出しの注文を見て具材をタップ。光った作業台をタップして海苔を巻くと自動で提供！発車が近い客を優先しよう。</p>
+              <p class="howto-page-desc">吹き出しの注文を見て、具材ボタンをタップします。光った作業台で海苔を巻くと、発車が近いお客さんへ自動で提供します。</p>
             </div>
 
-            <!-- Page 2: 先回り仕込み＆できたて -->
+            <!-- Page 2: 仕込みとできたて -->
             <div class="howto-page" data-page="1">
-              <h2 class="howto-page-title">② 仕込みを先回り！できたて+100点</h2>
+              <h2 class="howto-page-title">仕込みとできたて</h2>
               <div class="howto-diagram diagram-prep">
                 <div class="diag-prep-card">
                   <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-rice"/></svg>
                   <strong>炊飯器</strong>
-                  <small>4秒で +3<br>上限 6</small>
+                  <small>4秒で+3個<br>上限は6個</small>
                 </div>
                 <div class="diag-prep-card is-hot">
                   <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-prep-salmon"/></svg>
                   <strong>鮭焼き網</strong>
-                  <small>4秒 焼く<br>在庫最大 2</small>
+                  <small>焼く時間4秒<br>在庫は最大2個</small>
                 </div>
                 <div class="diag-prep-card is-hot">
                   <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-prep-tenmusu"/></svg>
                   <strong>天ぷら鍋</strong>
-                  <small>6秒 揚げる<br>在庫最大 2</small>
+                  <small>揚げる時間6秒<br>在庫は最大2個</small>
                 </div>
               </div>
-              <p class="howto-page-desc">鮭・天むすは上で仕込んで下で握る！在庫1のうちに2個目も先回りOK。5秒以内はできたて+100点！</p>
+              <p class="howto-page-desc">鮭と天むすは上のボタンで仕込み、下のボタンで握ります。仕込み完了から5秒以内に握って提供すると、できたてボーナスで100点追加されます。</p>
             </div>
 
-            <!-- Page 3: 作業台3枠・作り置き・廃棄 -->
+            <!-- Page 3: 作り置きと廃棄 -->
             <div class="howto-page" data-page="2">
-              <h2 class="howto-page-title">③ 作業台のやりくり＆作り置き</h2>
+              <h2 class="howto-page-title">作り置きと廃棄</h2>
               <div class="howto-diagram diagram-compare">
                 <div class="diag-compare-card is-good">
                   <span class="diag-badge-good">作り置き</span>
                   <svg class="diag-icon" viewBox="0 0 64 64"><use href="#icon-konbu"/></svg>
-                  <small>次の客が来たら<br><strong>自動スピード提供！</strong></small>
+                  <small>次の注文が来たら<br><strong>自動で提供されます</strong></small>
                 </div>
                 <div class="diag-compare-card is-bad">
                   <span class="diag-badge-bad">廃棄</span>
                   <div class="diag-trash-circle">
                     <svg viewBox="0 0 24 24"><use href="#icon-trash"/></svg>
                   </div>
-                  <small>右上のゴミ箱<br><strong>コンボが切れる</strong></small>
+                  <small>右上のゴミ箱ボタン<br><strong>コンボが途切れます</strong></small>
                 </div>
               </div>
-              <p class="howto-page-desc">該当する客がいない完成品は作業台に作り置きされます。作業台3枠が詰まったら右上のゴミ箱で捨てられます。</p>
+              <p class="howto-page-desc">注文がない完成品は、作業台に作り置きされます。作業台が詰まったときは右上のゴミ箱で捨てられますが、コンボが途切れます。</p>
             </div>
 
-            <!-- Page 4: コンボ＆後半ラッシュ -->
+            <!-- Page 4: コンボと発車遅延 -->
             <div class="howto-page" data-page="3">
-              <h2 class="howto-page-title">④ コンボ最大2倍！90秒のラッシュ</h2>
+              <h2 class="howto-page-title">コンボと発車遅延</h2>
               <div class="howto-diagram diagram-score">
                 <div class="diag-stat-pill is-gold">
-                  <strong>×2.0</strong>
-                  <span>連続提供でUP</span>
+                  <strong>最大2倍</strong>
+                  <span>連続提供で上昇</span>
                 </div>
                 <div class="diag-stat-pill is-blue">
                   <strong>2個注文</strong>
-                  <span>残り40秒から</span>
+                  <span>残り40秒から出現</span>
                 </div>
                 <div class="diag-stat-pill is-red">
                   <strong>-300点</strong>
-                  <span>発車切れ注意</span>
+                  <span>時間切れの減点</span>
                 </div>
               </div>
-              <p class="howto-page-desc">できたてや5コンボごとに「なぜか」電車が遅れて時間延長！最大+15秒で高スコアを狙おう！</p>
+              <p class="howto-page-desc">連続で提供すると得点が最大2倍になります。できたてや5コンボごとに、なぜか電車が遅れて残り時間が少し延びます。</p>
             </div>
           </div>
 
@@ -812,7 +816,6 @@
           <span class="new-best-tag is-hidden" id="new-best-tag">NEW BEST!</span>
         </div>
         <div class="result-best">自己ベスト：<strong id="result-best">0</strong> 点</div>
-        <div class="result-delay-chip is-hidden" id="result-delay-chip">なぜか電車を <strong id="result-delay-sec">+0.0秒</strong> 遅らせた！</div>
 
         <dl class="result-stats">
           <div class="stat-item">
@@ -826,6 +829,10 @@
           <div class="stat-item">
             <dt>最大コンボ</dt>
             <dd id="result-max-combo">0</dd>
+          </div>
+          <div class="stat-item">
+            <dt>延長時間</dt>
+            <dd id="result-delay-sec">+0.0s</dd>
           </div>
         </dl>
 
