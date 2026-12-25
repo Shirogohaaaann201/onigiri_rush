@@ -182,6 +182,7 @@ button:focus-visible {
 }
 
 .hud-cell {
+  position: relative;
   background: rgba(11, 37, 64, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 7px;
@@ -191,6 +192,44 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   line-height: 1.05;
+}
+
+.hud-time.is-extended {
+  animation: timeExtendFlash 0.5s ease;
+}
+
+.time-extend-pop {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 9px;
+  font-weight: 900;
+  color: #fff;
+  background: var(--nori-green);
+  border: 1px solid #a9f5c8;
+  padding: 1px 5px;
+  border-radius: 99px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.time-extend-pop.is-show {
+  animation: extendPop 1.0s ease-out forwards;
+}
+
+@keyframes timeExtendFlash {
+  0% { background: rgba(47, 158, 68, 0.85); border-color: #a9f5c8; }
+  100% { background: rgba(11, 37, 64, 0.72); border-color: rgba(255, 255, 255, 0.18); }
+}
+
+@keyframes extendPop {
+  0% { opacity: 0; transform: translate(-50%, 4px) scale(0.8); }
+  18% { opacity: 1; transform: translate(-50%, -2px) scale(1.08); }
+  80% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
 }
 
 .hud-label {
@@ -696,7 +735,8 @@ button:focus-visible {
 }
 
 .customer-slot.is-expire-flash {
-  animation: cardFlashBad 0.35s ease;
+  border-radius: 12px;
+  animation: expirePuff 0.42s ease-out;
 }
 
 /* 吹き出し（純白＋太枠で低コントラスト背景からくっきり浮かせる） */
@@ -871,26 +911,44 @@ button:focus-visible {
   height: 48px;
 }
 
-.person-sweat {
+/* 客の表情レイヤー（4見た目 × 2気質＝8パターン） */
+.pface {
   display: none;
-  position: absolute;
-  top: 2px;
-  right: 8%;
-  width: 17px;
-  height: 17px;
-  border-radius: 99px;
-  background: var(--ume-red);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 900;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
-  animation: pulseBox 0.35s infinite alternate;
 }
 
-.customer-slot.is-danger .person-sweat {
-  display: flex;
+.customer-slot:not(.is-warn):not(.is-danger):not(.is-leaving) .pface-calm {
+  display: inline;
+}
+
+.customer-slot[data-temper="angry"].is-warn:not(.is-leaving) .pface-angry-warn,
+.customer-slot[data-temper="angry"].is-danger:not(.is-leaving) .pface-angry-danger,
+.customer-slot[data-temper="angry"].is-leaving .pface-angry-leave,
+.customer-slot[data-temper="flustered"].is-warn:not(.is-leaving) .pface-flustered-warn,
+.customer-slot[data-temper="flustered"].is-danger:not(.is-leaving) .pface-flustered-danger,
+.customer-slot[data-temper="flustered"].is-leaving .pface-flustered-leave {
+  display: inline;
+}
+
+/* 時間切れ退場アニメーション（吹き出し・ゲージを隠して人物だけ走り去る） */
+.customer-slot.is-leaving {
+  opacity: 1;
+  transform: none;
+  pointer-events: none;
+}
+
+.customer-slot.is-leaving .speech-bubble,
+.customer-slot.is-leaving .patience-wrap {
+  visibility: hidden;
+}
+
+.customer-slot.is-leaving .customer-person-stage {
+  animation: leaveDash 0.55s ease-in forwards;
+}
+
+@keyframes leaveDash {
+  0% { transform: translateX(0) rotate(0deg); opacity: 1; }
+  25% { transform: translateX(-4px) rotate(-5deg); opacity: 1; }
+  100% { transform: translateX(52px) rotate(10deg); opacity: 0; }
 }
 
 /* カウンター木目帯の上に乗るゲージ */
@@ -945,40 +1003,111 @@ button:focus-visible {
   color: var(--ume-red);
 }
 
-/* カウントダウン／タイムアップ表示（後ろの電車がそのまま見える） */
-.stage-callout {
+/* 横幅横断カットイン演出（カウントダウン／いらっしゃい！／タイムアップ！） */
+.cutin-overlay {
   position: absolute;
   inset: 0;
-  z-index: 12;
+  z-index: 42;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  overflow: hidden;
 }
 
-.callout-badge {
-  background: rgba(18, 58, 99, 0.92);
-  color: #fff;
-  border: 3px solid #ffd166;
-  border-radius: 16px;
-  padding: 6px 22px;
-  font-size: 32px;
+.cutin-band {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  height: 92px;
+  background: linear-gradient(90deg, #1b4332 0%, #2d6a4f 50%, #1b4332 100%);
+  border-top: 5px solid #ffd166;
+  border-bottom: 5px solid #ffd166;
+  transform: rotate(-4deg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: cutinBandSlide 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.cutin-overlay[data-variant="count"] .cutin-band {
+  display: none;
+}
+
+.cutin-overlay[data-variant="end"] .cutin-band {
+  background: linear-gradient(90deg, #9e1b1b 0%, #d62828 50%, #9e1b1b 100%);
+  border-color: #ffd166;
+}
+
+.cutin-burst-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 340px;
+  max-width: 94%;
+  height: 126px;
+  animation: cutinBurstPop 0.32s cubic-bezier(0.2, 1.35, 0.35, 1) forwards;
+}
+
+.cutin-burst-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #fffdf7;
+  stroke: var(--station-blue);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.36));
+}
+
+.cutin-overlay[data-variant="go"] .cutin-burst-svg {
+  fill: #fff7d6;
+  stroke: var(--nori-green);
+}
+
+.cutin-overlay[data-variant="end"] .cutin-burst-svg {
+  fill: #fff4d6;
+  stroke: var(--ume-red);
+}
+
+.cutin-overlay[data-variant="count"] .cutin-burst-wrap {
+  width: 150px;
+  height: 120px;
+}
+
+.cutin-text {
+  position: relative;
+  z-index: 2;
+  font-size: 38px;
   font-weight: 900;
   letter-spacing: 0.04em;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  animation: calloutPop 0.28s ease-out;
+  color: var(--station-blue);
+  text-shadow: 0 2px 0 #fff, 0 4px 0 rgba(0, 0, 0, 0.14);
+  white-space: nowrap;
 }
 
-.callout-badge.is-go {
-  background: var(--nori-green);
-  border-color: #fff;
-  font-size: 24px;
+.cutin-overlay[data-variant="go"] .cutin-text {
+  color: var(--nori-green);
+  font-size: 34px;
 }
 
-.callout-badge.is-end {
-  background: var(--ume-red);
-  border-color: #ffd166;
-  font-size: 24px;
+.cutin-overlay[data-variant="end"] .cutin-text {
+  color: var(--ume-red);
+  font-size: 34px;
+}
+
+.cutin-overlay[data-variant="count"] .cutin-text {
+  font-size: 56px;
+}
+
+.result-delay-chip {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--nori-green);
+  background: #e1f5e9;
+  border: 1.5px solid var(--nori-light);
+  padding: 2px 10px;
+  border-radius: 99px;
 }
 
 @keyframes bubbleFlashGood {
@@ -986,10 +1115,15 @@ button:focus-visible {
   100% { background: #ffffff; }
 }
 
-@keyframes calloutPop {
-  0% { transform: scale(0.7); opacity: 0; }
-  70% { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+@keyframes cutinBandSlide {
+  0% { transform: translateX(-110%) rotate(-4deg); opacity: 0; }
+  100% { transform: translateX(0%) rotate(-4deg); opacity: 1; }
+}
+
+@keyframes cutinBurstPop {
+  0% { transform: scale(0.4) rotate(-6deg); opacity: 0; }
+  70% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 
 /* 浮遊ポップアップ */
@@ -2535,9 +2669,9 @@ button:focus-visible {
   100% { background: var(--card-bg); }
 }
 
-@keyframes cardFlashBad {
-  0% { background: #ffc9c9; }
-  100% { background: var(--card-bg); }
+@keyframes expirePuff {
+  0% { background: radial-gradient(circle at 50% 62%, rgba(255, 135, 135, 0.48) 0%, rgba(255, 135, 135, 0) 70%); }
+  100% { background: radial-gradient(circle at 50% 62%, rgba(255, 135, 135, 0) 0%, rgba(255, 135, 135, 0) 70%); }
 }
 
 @keyframes toastPop {
@@ -2591,8 +2725,11 @@ button:focus-visible {
   .patience-wrap { height: 14px; padding: 0 4px; }
   .patience-bar { height: 5.5px; }
   .patience-sec { font-size: 8.5px; min-width: 19px; }
-  .callout-badge { font-size: 26px; padding: 5px 18px; }
-  .callout-badge.is-go, .callout-badge.is-end { font-size: 20px; }
+  .cutin-band { height: 74px; }
+  .cutin-burst-wrap { width: 290px; height: 106px; }
+  .cutin-overlay[data-variant="go"] .cutin-text,
+  .cutin-overlay[data-variant="end"] .cutin-text { font-size: 28px; }
+  .cutin-overlay[data-variant="count"] .cutin-text { font-size: 48px; }
   .bench-main { padding: 3px 4px 4px; }
   .bench-icon { width: 31px; height: 31px; margin-top: 6px; }
   .bench-name { font-size: 11px; }

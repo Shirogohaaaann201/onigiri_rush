@@ -141,9 +141,17 @@
     ],
 
     COUNTDOWN_STEP_SEC: 0.7,
-    COUNTDOWN_GO_SEC: 0.45,
-    ENDING_CLOSE_SEC: 0.45,
-    ENDING_DEPART_SEC: 0.85,
+    COUNTDOWN_GO_SEC: 0.6,
+    ENDING_CLOSE_SEC: 0.55,
+    ENDING_DEPART_SEC: 0.95,
+    EXPIRE_LEAVE_SEC: 0.55,
+
+    TIME_EXTEND: {
+      freshBonusSec: 0.5,
+      comboStep: 5,
+      comboBonusSec: 1.5,
+      maxTotalSec: 15.0,
+    },
 
     DOUBLE_ORDER_PATIENCE_BONUS: 3.5,
 
@@ -286,6 +294,11 @@
         tone({ freq: 659.25, type: 'sine', start: 0.12, duration: 0.14, gain: 0.12 });
         tone({ freq: 220, endFreq: 130, type: 'triangle', start: 0.2, duration: 0.35, gain: 0.1 });
       },
+      playTimeExtend() {
+        tone({ freq: 659.25, type: 'sine', duration: 0.08, gain: 0.14 });
+        tone({ freq: 987.77, type: 'sine', start: 0.06, duration: 0.12, gain: 0.15 });
+        tone({ freq: 1318.5, type: 'triangle', start: 0.11, duration: 0.2, gain: 0.12 });
+      },
       playFinish() {
         tone({ freq: 523.25, type: 'triangle', duration: 0.16, gain: 0.14 });
         tone({ freq: 659.25, type: 'triangle', start: 0.12, duration: 0.16, gain: 0.14 });
@@ -315,9 +328,11 @@
     phaseTimer: 0,
     countdownStep: 3,
     trainState: 'waiting',
+    bonusTimeAdded: 0,
   };
 
   let customers = [null, null, null];
+  let leavingCustomers = [null, null, null];
   let slotSpawnTimers = [0, 0, 0];
 
   let workbenches = createInitialWorkbenches();
@@ -390,6 +405,7 @@
     okomeBadge: document.getElementById('okome-badge'),
     hudTimeBox: document.getElementById('hud-time-box'),
     hudTime: document.getElementById('hud-time'),
+    timeExtendPop: document.getElementById('time-extend-pop'),
     hudScore: document.getElementById('hud-score'),
     hudComboBox: document.getElementById('hud-combo-box'),
     hudCombo: document.getElementById('hud-combo'),
@@ -400,7 +416,7 @@
     bannerToast: document.getElementById('banner-toast'),
     phaseBadge: document.getElementById('phase-badge'),
     stationStage: document.getElementById('station-stage'),
-    stageCallout: document.getElementById('stage-callout'),
+    cutinOverlay: document.getElementById('cutin-overlay'),
     calloutText: document.getElementById('callout-text'),
     workbenchesSection: document.getElementById('workbenches-section'),
 
@@ -428,6 +444,8 @@
     resultExpired: document.getElementById('result-expired'),
     resultMaxCombo: document.getElementById('result-max-combo'),
     resultComment: document.getElementById('result-comment'),
+    resultDelayChip: document.getElementById('result-delay-chip'),
+    resultDelaySec: document.getElementById('result-delay-sec'),
     newBestTag: document.getElementById('new-best-tag'),
 
     customerSlots: [0, 1, 2].map((i) => {
@@ -439,7 +457,7 @@
       }));
       return {
         root,
-        avatarUse: root.querySelector('.customer-person-svg use'),
+        avatarUse: root.querySelector('.person-base'),
         chips,
         patienceFill: root.querySelector('.patience-fill'),
         patienceSec: root.querySelector('.patience-sec'),
@@ -538,9 +556,9 @@
   }
 
   function getDefaultBannerText() {
-    if (gameState.remaining <= 10) return 'まもなく発車！急いで握ろう！';
-    if (gameState.remaining <= 30) return '残り30秒！仕込みを先回り！';
-    return '仕込みを回して発車前に提供しよう！';
+    if (gameState.remaining <= 10) return 'まもなく発車！最後の一押し！';
+    if (gameState.remaining <= 30) return '残り30秒！ここからが本番だ！';
+    return 'さあ握れ！ホームは大盛況！';
   }
 
   function setTrainState(state) {
@@ -551,22 +569,48 @@
   }
 
   function showCallout(text, variant = 'count') {
-    if (!dom.stageCallout || !dom.calloutText) return;
+    if (!dom.cutinOverlay || !dom.calloutText) return;
     dom.calloutText.textContent = text;
-    dom.calloutText.classList.remove('is-go', 'is-end');
-    if (variant === 'go') dom.calloutText.classList.add('is-go');
-    if (variant === 'end') dom.calloutText.classList.add('is-end');
-    dom.stageCallout.classList.remove('is-hidden');
-    // アニメーション再再生
-    dom.calloutText.style.animation = 'none';
-    void dom.calloutText.offsetWidth;
-    dom.calloutText.style.animation = '';
+    dom.cutinOverlay.dataset.variant = variant;
+    dom.cutinOverlay.classList.remove('is-hidden');
+    // カットインのアニメーション再再生
+    const band = dom.cutinOverlay.querySelector('.cutin-band');
+    const burst = dom.cutinOverlay.querySelector('.cutin-burst-wrap');
+    if (band) {
+      band.style.animation = 'none';
+      void band.offsetWidth;
+      band.style.animation = '';
+    }
+    if (burst) {
+      burst.style.animation = 'none';
+      void burst.offsetWidth;
+      burst.style.animation = '';
+    }
   }
 
   function hideCallout() {
-    if (dom.stageCallout) {
-      dom.stageCallout.classList.add('is-hidden');
+    if (dom.cutinOverlay) {
+      dom.cutinOverlay.classList.add('is-hidden');
     }
+  }
+
+  function applyTimeExtension(addSec, reasonText) {
+    const room = CONFIG.TIME_EXTEND.maxTotalSec - gameState.bonusTimeAdded;
+    if (room <= 0.001 || addSec <= 0) return 0;
+    const actual = Math.min(room, addSec);
+    gameState.bonusTimeAdded = Math.round((gameState.bonusTimeAdded + actual) * 10) / 10;
+    gameState.remaining = Math.max(0, CONFIG.GAME_DURATION + gameState.bonusTimeAdded - gameState.elapsed);
+
+    SoundFX.playTimeExtend();
+    pulseClass(dom.hudTimeBox, 'is-extended', 520);
+    if (dom.timeExtendPop) {
+      dom.timeExtendPop.textContent = `+${actual.toFixed(1)}s 遅延!`;
+      dom.timeExtendPop.classList.remove('is-show');
+      void dom.timeExtendPop.offsetWidth;
+      dom.timeExtendPop.classList.add('is-show');
+    }
+    showToast(`${reasonText} +${actual.toFixed(1)}秒！`, 'good', 1800);
+    return actual;
   }
 
   function setMood(mood, duration = CONFIG.MOOD_HOLD_SEC) {
@@ -595,7 +639,13 @@
   }
 
   function getCurrentPhase(elapsed = gameState.elapsed) {
-    for (let i = CONFIG.PHASES.length - 1; i >= 0; i -= 1) {
+    if (gameState.remaining <= 10 && gameState.screen !== 'countdown') {
+      return CONFIG.PHASES[CONFIG.PHASES.length - 1];
+    }
+    if (gameState.remaining <= 30 && gameState.screen !== 'countdown') {
+      return CONFIG.PHASES[3];
+    }
+    for (let i = 2; i >= 0; i -= 1) {
       if (elapsed >= CONFIG.PHASES[i].start) {
         return CONFIG.PHASES[i];
       }
@@ -627,20 +677,20 @@
     if (riceState.cooking) {
       pulseClass(dom.prepRice.btn, 'is-error-flash', 300);
       SoundFX.playError();
-      showToast('いま炊飯中です！少し待ってね', 'warn', 1300);
+      showToast('おっと、いま炊飯の真っ最中だ！', 'warn', 1300);
       return;
     }
     if (riceState.count >= CONFIG.RICE.max) {
       pulseClass(dom.prepRice.btn, 'is-error-flash', 300);
       SoundFX.playError();
-      showToast('ご飯は満タン（6個分）です！', 'warn', 1300);
+      showToast('ご飯はもう満タンだ！', 'warn', 1300);
       return;
     }
     riceState.cooking = true;
     riceState.progress = 0;
     gameState.didPrepOnce = true;
     SoundFX.playRiceStart();
-    showToast(`ご飯を炊き始めた！（${CONFIG.RICE.cookTime}秒で+${CONFIG.RICE.cookYield}）`, 'good', 1500);
+    showToast('炊飯スイッチオン！', 'good', 1400);
   }
 
   function startPrepIngredient(type, fromMakeFallback = false) {
@@ -653,13 +703,13 @@
     if (p.cooking) {
       pulseClass(ui.btn, 'is-error-flash', 300);
       SoundFX.playError();
-      showToast(`${cfg.name}は${cfg.cookingLabel}！`, 'warn', 1300);
+      showToast(`${cfg.name}、いま仕込みの真っ最中だ！`, 'warn', 1300);
       return false;
     }
     if (p.stocks.length >= cfg.maxStock) {
       pulseClass(ui.btn, 'is-error-flash', 300);
       SoundFX.playError();
-      showToast(`${cfg.name}の在庫は満タン（最大${cfg.maxStock}）です`, 'warn', 1300);
+      showToast(`${cfg.name}の在庫はもう満タンだ！`, 'warn', 1300);
       return false;
     }
 
@@ -667,13 +717,8 @@
     p.progress = 0;
     gameState.didPrepOnce = true;
     SoundFX.playPrepStart();
-    showToast(
-      fromMakeFallback
-        ? `${cfg.name}在庫なし→仕込み開始！（${cfg.prepTime}秒）`
-        : `${cfg.name}を仕込み中！（${cfg.prepTime}秒）`,
-      'good',
-      1500
-    );
+    const cookWord = type === 'salmon' ? 'ジュージュー焼き始め！' : 'パチパチ揚げ始め！';
+    showToast(fromMakeFallback ? `切らした！${cookWord}` : cookWord, 'good', 1400);
     return true;
   }
 
@@ -714,7 +759,7 @@
       pulseClass(dom.prepRice.btn, 'is-error-flash', 320);
       SoundFX.playError();
       setMood('panic', 0.9);
-      showToast('ご飯がない！炊飯器をタップ！', 'error', 1600);
+      showToast('あっ、ご飯が空っぽ！', 'error', 1600);
       return;
     }
 
@@ -725,7 +770,7 @@
       pulseClass(dom.workbenchesSection, 'is-full-flash', 320);
       SoundFX.playError();
       setMood('panic', 0.9);
-      showToast('作業台がいっぱい！海苔を巻くか廃棄して！', 'error', 1700);
+      showToast('作業台がパンク寸前！', 'error', 1700);
       return;
     }
 
@@ -751,7 +796,7 @@
 
     SoundFX.playRollStart();
     if (isFresh) {
-      showToast(`できたて${cfg.name}を握り中！`, 'good', 1200);
+      showToast(`アツアツ${cfg.name}、握り開始っ！`, 'good', 1200);
     }
     renderFrame();
   }
@@ -795,9 +840,9 @@
 
     if (scoreState.combo > 0) {
       scoreState.combo = 0;
-      showToast(`${oldTypeName}を廃棄…コンボが切れた！`, 'error', 1800);
+      showToast(`泣く泣く廃棄！切り替えてこ！`, 'error', 1800);
     } else {
-      showToast(`${oldTypeName}を廃棄しました`, 'warn', 1400);
+      showToast(`${oldTypeName}を廃棄！次いこう！`, 'warn', 1400);
     }
     SoundFX.playDiscard();
     setMood('shock', 0.9);
@@ -853,12 +898,40 @@
         : `+${gained}`;
     spawnPopup(slotIdx, popLabel, freshBonus > 0 ? 'fresh' : 'good');
 
+    // 「なぜか」電車の発車時刻が遅れる（制限時間延長）判定
+    let extendSec = 0;
+    let extendReason = '';
+    const isComboMilestone = scoreState.combo >= CONFIG.TIME_EXTEND.comboStep &&
+      scoreState.combo % CONFIG.TIME_EXTEND.comboStep === 0;
     if (freshBonus > 0) {
-      showToast(`${cfg.name}できたて提供！+${gained}点`, 'good', 1500);
-    } else if (fromStock) {
-      showToast(`作り置き${cfg.name}をスピード提供！+${gained}点`, 'good', 1500);
-    } else if (scoreState.combo >= 5 && scoreState.combo % 5 === 0) {
-      showToast(`${scoreState.combo}連続コンボ！倍率×${getComboMultiplier(scoreState.combo).toFixed(1)}`, 'good', 1700);
+      extendSec += CONFIG.TIME_EXTEND.freshBonusSec;
+      extendReason = 'うますぎて車掌が待った！';
+    }
+    if (isComboMilestone) {
+      extendSec += CONFIG.TIME_EXTEND.comboBonusSec;
+      extendReason = `${scoreState.combo}連チャンでなぜか電車が遅延！`;
+    }
+
+    let extendedActual = 0;
+    if (extendSec > 0) {
+      extendedActual = applyTimeExtension(extendSec, extendReason);
+    }
+
+    if (extendedActual <= 0) {
+      if (freshBonus > 0) {
+        showToast('アツアツ直行！うまいやつ！', 'good', 1500);
+      } else if (fromStock) {
+        showToast('待ち時間ゼロ！神スピード！', 'good', 1500);
+      } else if (isComboMilestone) {
+        const msg = scoreState.combo >= 20
+          ? `${scoreState.combo}連チャン！もう誰にも止められない！`
+          : scoreState.combo >= 15
+            ? '15連チャン！神がかってきた！'
+            : scoreState.combo >= 10
+              ? '10連チャン！手が止まらない！'
+              : '5連チャン！ノってきた！';
+        showToast(msg, 'good', 1700);
+      }
     }
 
     // 客の全注文が完了したら退店→次客タイマー設定
@@ -894,7 +967,7 @@
     bench.duration = 0;
     bench.isFresh = false;
     bench.stockedAt = gameState.elapsed;
-    showToast(`${CONFIG.INGREDIENTS[type].name}を作り置きしました`, 'info', 1400);
+    showToast(`${CONFIG.INGREDIENTS[type].name}はひとまず作り置き！`, 'info', 1400);
   }
 
   function tryAutoServeStocked() {
@@ -1014,9 +1087,19 @@
       : Array.from({ length: CONFIG.CUSTOMER_AVATAR_COUNT }, (_, a) => a);
     const avatarId = avatarPool[Math.floor(Math.random() * avatarPool.length)];
 
+    // 気質（怒る人／困る人）を割り当て（他客と偏りにくくする）
+    const activeTempers = customers.filter(Boolean).map((c) => c.temper);
+    const angryCount = activeTempers.filter((t) => t === 'angry').length;
+    const flusteredCount = activeTempers.filter((t) => t === 'flustered').length;
+    let temper;
+    if (angryCount > flusteredCount) temper = 'flustered';
+    else if (flusteredCount > angryCount) temper = 'angry';
+    else temper = Math.random() < 0.5 ? 'angry' : 'flustered';
+
     customers[slotIdx] = {
       id: gameState.nextCustomerId += 1,
       avatarId,
+      temper,
       items,
       maxTime,
       timeLeft: maxTime,
@@ -1028,8 +1111,16 @@
   }
 
   function expireCustomer(slotIdx) {
+    const expired = customers[slotIdx];
     customers[slotIdx] = null;
-    slotSpawnTimers[slotIdx] = getCurrentPhase().spawnDelay;
+    if (expired) {
+      leavingCustomers[slotIdx] = {
+        avatarId: expired.avatarId,
+        temper: expired.temper,
+        timer: CONFIG.EXPIRE_LEAVE_SEC,
+      };
+    }
+    slotSpawnTimers[slotIdx] = Math.max(getCurrentPhase().spawnDelay, CONFIG.EXPIRE_LEAVE_SEC + 0.25);
 
     scoreState.score = Math.max(0, scoreState.score - CONFIG.SCORE.expirePenalty);
     scoreState.expiredCount += 1;
@@ -1039,7 +1130,10 @@
     setMood('shock', 1.1);
     pulseClass(dom.customerSlots[slotIdx].root, 'is-expire-flash', 420);
     spawnPopup(slotIdx, `発車! -${CONFIG.SCORE.expirePenalty}`, 'bad');
-    showToast(`電車が発車！-${CONFIG.SCORE.expirePenalty}点・コンボ終了`, 'error', 2000);
+    const msg = expired && expired.temper === 'angry'
+      ? 'プンプン！お客さんが帰っちゃった！'
+      : 'あわわ！電車に行かれちゃった！';
+    showToast(msg, 'error', 2000);
   }
 
   /* =========================================================
@@ -1047,20 +1141,29 @@
    * ========================================================= */
   function stepSimulation(dt) {
     gameState.elapsed += dt;
-    gameState.remaining = Math.max(0, CONFIG.GAME_DURATION - gameState.elapsed);
+    gameState.remaining = Math.max(0, CONFIG.GAME_DURATION + gameState.bonusTimeAdded - gameState.elapsed);
+
+    // 退場アニメーション中の客タイマー更新
+    for (let s = 0; s < leavingCustomers.length; s += 1) {
+      if (!leavingCustomers[s]) continue;
+      leavingCustomers[s].timer -= dt;
+      if (leavingCustomers[s].timer <= 0) {
+        leavingCustomers[s] = null;
+      }
+    }
 
     // 残り時間の節目合図（30秒・10秒）
     if (!gameState.warned30 && gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining) {
       gameState.warned30 = true;
       SoundFX.playBell(false);
-      showToast('♪ 残り30秒！混み合います！', 'rush', 2600);
+      showToast('♪ 残り30秒！ここからが本番だ！', 'rush', 2600);
       setMood('panic', 1.2);
     }
     if (!gameState.warned10 && gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining) {
       gameState.warned10 = true;
       SoundFX.playBell(true);
       setTrainState('closing-soon');
-      showToast('♪ まもなく発車します！', 'rush', 2600);
+      showToast('♪ まもなく発車！最後の一押し！', 'rush', 2600);
       setMood('panic', 1.5);
     }
 
@@ -1089,7 +1192,7 @@
         riceState.count = Math.min(CONFIG.RICE.max, riceState.count + CONFIG.RICE.cookYield);
         SoundFX.playRiceDone();
         pulseClass(dom.prepRice.btn, 'is-done-flash', 380);
-        showToast(`ご飯が炊けた！（在庫 ${riceState.count}/${CONFIG.RICE.max}）`, 'good', 1400);
+        showToast('ホカホカご飯、炊きあがりっ！', 'good', 1400);
       }
     }
 
@@ -1107,7 +1210,10 @@
         }
         SoundFX.playPrepDone();
         pulseClass(dom.prepItems[type].btn, 'is-done-flash', 380);
-        showToast(`${cfg.name}ができたて！5秒以内に使おう(+100点)`, 'good', 1700);
+        const doneMsg = type === 'salmon'
+          ? 'ジュワッと焼けた！今がアツアツ！'
+          : 'サクッと揚がった！湯気がすごい！';
+        showToast(doneMsg, 'good', 1700);
       }
     }
 
@@ -1194,7 +1300,7 @@
       setTrainState('open');
       showCallout('いらっしゃい！', 'go');
       SoundFX.playCountdownTick(0);
-      showToast('ドアが開きました！注文をさばこう！', 'good', 2200);
+      showToast('ドアオープン！お客さんどっと来た！', 'good', 2200);
     } else if (gameState.phaseTimer >= goEnd) {
       hideCallout();
       setScreen('playing');
@@ -1208,7 +1314,7 @@
       setTrainState('departing');
       // 乗車完了イメージでホームの客をフェードアウト
       customers = [null, null, null];
-      showToast('電車が発車しました！おつかれさま！', 'info', 1200);
+      showToast('電車が発車したー！おつかれさま！', 'info', 1200);
     }
     if (gameState.phaseTimer >= CONFIG.ENDING_CLOSE_SEC + CONFIG.ENDING_DEPART_SEC) {
       hideCallout();
@@ -1331,17 +1437,30 @@
     dom.phaseBadge.classList.toggle('is-rush', gameState.remaining <= 30 && gameState.remaining > 10);
     dom.phaseBadge.classList.toggle('is-final', gameState.remaining <= 10);
 
-    // 2. 客スロット
+    // 2. 客スロット（通常 / 怒り・困り / 退場演出）
     for (let s = 0; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
       const c = customers[s];
+      const leaving = leavingCustomers[s];
       const ui = dom.customerSlots[s];
       if (!c) {
-        ui.root.classList.add('is-empty');
-        ui.root.classList.remove('is-warn', 'is-danger', 'is-double');
-        ui.root.setAttribute('aria-hidden', 'true');
+        if (leaving) {
+          ui.root.classList.remove('is-empty', 'is-warn', 'is-danger', 'is-double');
+          ui.root.classList.add('is-leaving');
+          ui.root.dataset.temper = leaving.temper;
+          ui.root.setAttribute('aria-hidden', 'true');
+          const leaveHref = `#icon-person-${leaving.avatarId}`;
+          if (ui.avatarUse && ui.avatarUse.getAttribute('href') !== leaveHref) {
+            ui.avatarUse.setAttribute('href', leaveHref);
+          }
+        } else {
+          ui.root.classList.add('is-empty');
+          ui.root.classList.remove('is-warn', 'is-danger', 'is-double', 'is-leaving');
+          ui.root.setAttribute('aria-hidden', 'true');
+        }
         continue;
       }
-      ui.root.classList.remove('is-empty');
+      ui.root.classList.remove('is-empty', 'is-leaving');
+      ui.root.dataset.temper = c.temper;
       ui.root.setAttribute('aria-hidden', 'false');
       ui.root.classList.toggle('is-double', c.items.length === 2);
       ui.root.classList.toggle('is-warn', c.timeLeft <= CONFIG.WARNINGS.customerWarnSec && c.timeLeft > CONFIG.WARNINGS.customerDangerSec);
@@ -1538,9 +1657,11 @@
     gameState.spawnedTotal = 0;
     gameState.nextCustomerId = 1;
     gameState.isFirstPlay = scoreState.bestScore === null;
+    gameState.bonusTimeAdded = 0;
     setMood('normal', 0);
 
     customers = [null, null, null];
+    leavingCustomers = [null, null, null];
     slotSpawnTimers = [0.1, 1.4, 2.2];
     workbenches = createInitialWorkbenches();
     riceState = createInitialRice();
@@ -1576,7 +1697,7 @@
 
     showCallout('3', 'count');
     SoundFX.playCountdownTick(3);
-    showToast('まもなく電車が到着します…', 'info', 0);
+    showToast('電車がホームにすべり込む！', 'info', 0);
     renderFrame();
     gameState.rafId = window.requestAnimationFrame(gameLoop);
   }
@@ -1588,7 +1709,7 @@
     setTrainState('closing');
     showCallout('タイムアップ！', 'end');
     SoundFX.playDoorClose();
-    showToast('タイムアップ！ドアが閉まります', 'warn', 0);
+    showToast('ガシャン！ドアが閉まったー！', 'warn', 0);
   }
 
   function pauseGame(reason = null) {
@@ -1608,7 +1729,7 @@
     if (gameState.screen !== 'pause') return;
     SoundFX.unlock();
     setScreen('playing');
-    showToast('営業再開！', 'good', 1200);
+    showToast('営業再開！どんどん握ろう！', 'good', 1200);
     gameState.lastTimestamp = performance.now();
     gameState.rafId = window.requestAnimationFrame(gameLoop);
   }
@@ -1669,16 +1790,12 @@
     const s = scoreState.score;
     const served = scoreState.servedCount;
     const expired = scoreState.expiredCount;
-    if (s >= 30000 && expired === 0) return '伝説の駅おにぎり職人！ノーミス3万点超え！';
-    if (s >= 25000 && expired === 0) return 'お見事ノーミス！伝説の職人まであと一歩！';
-    if (s >= 24000 || served >= 25) {
-      return expired === 0
-        ? '圧巻のノーミス！駅前いちばんの腕前！'
-        : 'すごいスピード！時間切れ0なら伝説級！';
-    }
-    if (s >= 16000 || served >= 18) return 'なかなかの手際！できたて＋コンボでさらに伸ばそう！';
-    if (s >= 9000 || served >= 12) return 'いいペース！先回り仕込みを意識してみよう！';
-    return '次はご飯と鮭を早めに仕込んでみよう！';
+    if (s >= 30000 && expired === 0) return 'もはや伝説。駅長も脱帽。';
+    if (s >= 24000 && expired === 0) return '満員ホームも全員ニッコリ！';
+    if (s >= 24000 || served >= 25) return 'すさまじい手さばき！あと一歩で完璧！';
+    if (s >= 15000 || served >= 18) return '駅前でウワサの繁盛店！';
+    if (s >= 8000 || served >= 12) return 'いい感じ！次はアツアツ狙ってみよう';
+    return 'まずはご飯と鮭を先に仕込んでみよう！';
   }
 
   function finishGame() {
@@ -1704,6 +1821,13 @@
     dom.resultExpired.textContent = String(scoreState.expiredCount);
     dom.resultMaxCombo.textContent = String(scoreState.maxCombo);
     dom.resultComment.textContent = getResultComment();
+    if (dom.resultDelayChip && dom.resultDelaySec) {
+      const hasDelay = gameState.bonusTimeAdded > 0;
+      dom.resultDelayChip.classList.toggle('is-hidden', !hasDelay);
+      if (hasDelay) {
+        dom.resultDelaySec.textContent = `+${gameState.bonusTimeAdded.toFixed(1)}秒`;
+      }
+    }
     dom.newBestTag.classList.toggle('is-hidden', !scoreState.isNewBest);
     dom.resultBadge.textContent = 'タイムアップ！';
 
