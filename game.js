@@ -225,7 +225,7 @@
     MOOD_HOLD_SEC: 0.85,
 
     SHARE: {
-      fallbackUrl: 'https://shirogohaaaann201.github.io/onigiri_rush/',
+      fallbackUrl: 'https://onigiri-rush.shirogohaaaann.workers.dev/',
       hashtag: 'おにぎり発車します',
     },
 
