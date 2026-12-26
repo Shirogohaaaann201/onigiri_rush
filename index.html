@@ -367,6 +367,7 @@
               <div class="customer-body">
                 <div class="speech-bubble">
                   <span class="order-count-pill">2個!</span>
+                  <span class="express-pill">特急!</span>
                   <div class="customer-orders">
                     <div class="order-chip">
                       <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
@@ -404,6 +405,7 @@
               <div class="customer-body">
                 <div class="speech-bubble">
                   <span class="order-count-pill">2個!</span>
+                  <span class="express-pill">特急!</span>
                   <div class="customer-orders">
                     <div class="order-chip">
                       <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
@@ -441,6 +443,7 @@
               <div class="customer-body">
                 <div class="speech-bubble">
                   <span class="order-count-pill">2個!</span>
+                  <span class="express-pill">特急!</span>
                   <div class="customer-orders">
                     <div class="order-chip">
                       <svg class="order-icon" viewBox="0 0 64 64"><use href="#icon-ume"/></svg>
@@ -555,7 +558,7 @@
       <!-- 4. 具材レーン（4列統一：鮭・天むすは上=仕込み／下=握るの縦親子） -->
       <section class="section ingredients-section" aria-label="具材と仕込み">
         <div class="section-head">
-          <span class="section-title">具材（鮭・天むすは上で仕込んで下で握る）</span>
+          <span class="section-title" id="ingredients-section-title">具材（鮭・天むすは上で仕込んで下で握る）</span>
         </div>
         <div class="ingredients-grid">
           <!-- 列1：梅（すぐ握れる） -->
@@ -763,15 +766,15 @@
                   <span>連続提供で上昇</span>
                 </div>
                 <div class="diag-stat-pill is-blue">
-                  <strong>2個注文</strong>
-                  <span>残り40秒から出現</span>
+                  <strong>特急客</strong>
+                  <span>5人ごとに登場</span>
                 </div>
                 <div class="diag-stat-pill is-red">
                   <strong>-300点</strong>
                   <span>時間切れの減点</span>
                 </div>
               </div>
-              <p class="howto-page-desc">連続で提供すると得点が最大2倍になります。できたてや5コンボごとに、なぜか電車が遅れて残り時間が少し延びます。</p>
+              <p class="howto-page-desc">できたてや5コンボごとに、なぜか電車が遅れて時間が延びます。5人ごとに来る特急客は高得点で、逃しても減点なしです。</p>
             </div>
           </div>
 
@@ -787,6 +790,14 @@
           </div>
         </section>
 
+        <div class="difficulty-picker" role="radiogroup" aria-label="難易度選択">
+          <div class="difficulty-tabs">
+            <button type="button" class="diff-tab" data-diff="easy" role="radio" aria-checked="false">かんたん</button>
+            <button type="button" class="diff-tab is-active" data-diff="normal" role="radio" aria-checked="true">ふつう</button>
+            <button type="button" class="diff-tab" data-diff="hard" role="radio" aria-checked="false">むずかしい</button>
+          </div>
+          <p class="diff-desc" id="diff-desc">全4具材・標準バランス</p>
+        </div>
         <div class="start-best-row">
           <div class="start-best" id="start-best">自己ベスト：<strong id="start-best-value">---</strong> 点</div>
           <button type="button" class="ranking-pill-btn is-hidden" id="btn-start-ranking">ランキング</button>
@@ -812,7 +823,10 @@
     <!-- 結果画面 -->
     <div class="overlay overlay-result is-hidden" id="screen-result">
       <div class="modal-card result-card">
-        <div class="result-badge" id="result-badge">タイムアップ！</div>
+        <div class="result-badge-row">
+          <div class="result-badge" id="result-badge">タイムアップ！</div>
+          <span class="result-diff-pill" id="result-diff-pill" data-diff="normal">ふつう</span>
+        </div>
         <h2 class="result-score-label">スコア</h2>
         <div class="result-score-wrap">
           <span class="result-score" id="result-score">0</span>
@@ -858,6 +872,11 @@
         <div class="ranking-head">
           <h2 class="modal-title">週間ランキング</h2>
           <span class="ranking-period">TOP 20</span>
+        </div>
+        <div class="ranking-diff-tabs" role="tablist" aria-label="難易度別ランキング">
+          <button type="button" class="ranking-diff-tab" data-diff="easy" role="tab" aria-selected="false">かんたん</button>
+          <button type="button" class="ranking-diff-tab is-active" data-diff="normal" role="tab" aria-selected="true">ふつう</button>
+          <button type="button" class="ranking-diff-tab" data-diff="hard" role="tab" aria-selected="false">むずかしい</button>
         </div>
         <form class="ranking-form is-hidden" id="ranking-form">
           <input type="text" id="ranking-name-input" class="ranking-input" maxlength="12" placeholder="名前（12文字まで）" autocomplete="off">

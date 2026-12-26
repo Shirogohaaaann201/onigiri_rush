@@ -703,7 +703,7 @@ button:focus-visible {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 5px 5px 3px;
 }
@@ -829,6 +829,40 @@ button:focus-visible {
 
 .customer-slot.is-double .order-count-pill {
   display: inline-block;
+}
+
+.express-pill {
+  position: absolute;
+  top: -8px;
+  right: -3px;
+  background: linear-gradient(90deg, #d97706 0%, #b45309 100%);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 99px;
+  border: 1px solid #fef3c7;
+  box-shadow: 0 1px 4px rgba(180, 83, 9, 0.45);
+  display: none;
+  z-index: 4;
+}
+
+.customer-slot.is-express .express-pill {
+  display: inline-block;
+}
+
+.customer-slot.is-express:not(.is-danger) .speech-bubble {
+  background: linear-gradient(180deg, #fffdf0 0%, #fff1bf 100%);
+  border-color: #d97706;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), 0 3px 8px rgba(180, 83, 9, 0.28);
+}
+
+.customer-slot.is-express:not(.is-danger) .speech-bubble::before {
+  border-top-color: #d97706;
+}
+
+.customer-slot.is-express:not(.is-danger) .speech-bubble::after {
+  border-top-color: #fff1bf;
 }
 
 .customer-orders {
@@ -1172,6 +1206,11 @@ button:focus-visible {
   font-size: 14px;
 }
 
+.float-pop.is-safe {
+  color: #b45309;
+  font-size: 12.5px;
+}
+
 /* ===== 2. 作業台エリア ===== */
 .workbenches-section {
   flex: 0.94 1 0;
@@ -1185,7 +1224,7 @@ button:focus-visible {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -1449,8 +1488,14 @@ button:focus-visible {
   box-shadow: none;
 }
 
-.rice-bar-btn.is-cooking .progress-fill {
-  background: var(--warn-amber);
+.rice-bar-btn.is-cooking .rice-progress-track,
+.prep-sub-btn.is-cooking .prep-sub-progress {
+  background: rgba(161, 82, 0, 0.22);
+}
+
+.rice-bar-btn.is-cooking .progress-fill,
+.prep-sub-btn.is-cooking .progress-fill {
+  background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);
 }
 
 .rice-bar-btn.is-full {
@@ -1543,7 +1588,7 @@ button:focus-visible {
 }
 
 .rice-progress-track {
-  height: 6px;
+  height: 7px;
 }
 
 .rice-action-pill {
@@ -1555,6 +1600,7 @@ button:focus-visible {
   color: #fff;
   font-size: 10.5px;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
 }
@@ -1580,8 +1626,16 @@ button:focus-visible {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
+}
+
+#app[data-difficulty="easy"] .ingredients-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#app[data-difficulty="easy"] .unit-tenmusu {
+  display: none;
 }
 
 .ing-col {
@@ -1683,26 +1737,30 @@ button:focus-visible {
 
 .prep-sub-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 2px;
+  gap: 1px 2px;
 }
 
 .prep-sub-icon {
-  width: 20px;
-  height: 20px;
+  order: 1;
+  width: 18px;
+  height: 18px;
   flex: 0 0 auto;
 }
 
 .prep-sub-label {
-  flex: 1 1 auto;
+  order: 3;
+  flex: 0 0 100%;
+  width: 100%;
   min-width: 0;
-  font-size: 8.5px;
+  font-size: 9px;
+  line-height: 1.1;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: center;
 }
 
@@ -1715,15 +1773,16 @@ button:focus-visible {
 }
 
 .prep-sub-stock {
+  order: 2;
   flex: 0 0 auto;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 900;
   color: var(--station-blue);
   font-variant-numeric: tabular-nums;
 }
 
 .prep-sub-progress {
-  height: 5px;
+  height: 7px;
 }
 
 /* 鮭・天むす 2枠鮮度バー */
@@ -2475,6 +2534,57 @@ button:focus-visible {
   to { opacity: 1; transform: translateX(0); }
 }
 
+.difficulty-picker {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.difficulty-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: #e8decb;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1.5px solid #d4c6ad;
+}
+
+.diff-tab {
+  padding: 6px 4px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink-muted);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.diff-tab.is-active {
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.diff-tab[data-diff="easy"].is-active {
+  background: var(--nori-light);
+}
+
+.diff-tab[data-diff="normal"].is-active {
+  background: var(--station-blue);
+}
+
+.diff-tab[data-diff="hard"].is-active {
+  background: var(--ume-red);
+}
+
+.diff-desc {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+
 .start-best-row {
   width: 100%;
   display: flex;
@@ -2603,6 +2713,41 @@ button:focus-visible {
   border-radius: 99px;
 }
 
+.ranking-diff-tabs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: #e8decb;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1.5px solid #d4c6ad;
+}
+
+.ranking-diff-tab {
+  padding: 5px 4px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--ink-muted);
+}
+
+.ranking-diff-tab.is-active {
+  color: #fff;
+}
+
+.ranking-diff-tab[data-diff="easy"].is-active {
+  background: var(--nori-light);
+}
+
+.ranking-diff-tab[data-diff="normal"].is-active {
+  background: var(--station-blue);
+}
+
+.ranking-diff-tab[data-diff="hard"].is-active {
+  background: var(--ume-red);
+}
+
 .ranking-form {
   width: 100%;
   display: flex;
@@ -2700,6 +2845,13 @@ button:focus-visible {
 }
 
 /* 結果画面 */
+.result-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 .result-badge {
   background: var(--nori-green);
   color: #fff;
@@ -2707,6 +2859,27 @@ button:focus-visible {
   font-weight: 900;
   padding: 3px 14px;
   border-radius: 99px;
+}
+
+.result-diff-pill {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--station-blue);
+}
+
+.result-diff-pill[data-diff="easy"] {
+  background: var(--nori-light);
+}
+
+.result-diff-pill[data-diff="normal"] {
+  background: var(--station-blue);
+}
+
+.result-diff-pill[data-diff="hard"] {
+  background: var(--ume-red);
 }
 
 .result-score-label {
@@ -2929,11 +3102,12 @@ button:focus-visible {
   .ingredients-section { flex: 1.42 1 0; }
   .ing-col.is-prep-unit { padding: 2px; gap: 3px; }
   .prep-sub-btn { padding: 3px 3px; gap: 2px; }
-  .prep-sub-icon { width: 17px; height: 17px; }
-  .prep-sub-label { font-size: 8px; }
-  .prep-sub-stock { font-size: 8.5px; }
+  .prep-sub-icon { width: 15px; height: 15px; }
+  .prep-sub-label { font-size: 8.5px; }
+  .prep-sub-stock { font-size: 9px; }
   .fresh-slot { height: 5px; }
-  .prep-sub-progress, .rice-progress-track, .progress-track { height: 4.5px; }
+  .progress-track { height: 5px; }
+  .prep-sub-progress, .rice-progress-track { height: 6px; }
   .make-btn { padding: 4px 2px 4px; }
   .instant-tag { margin-top: 13px; font-size: 8px; }
   .make-icon { width: 28px; height: 28px; margin-top: 11px; }
@@ -2953,6 +3127,8 @@ button:focus-visible {
   .howto-page-desc { font-size: 10.5px; line-height: 1.38; min-height: 2.8em; }
   .diag-icon { width: 28px; height: 28px; }
   .diag-person { width: 28px; height: 22px; }
+  .diff-tab { padding: 5px 3px; font-size: 11px; }
+  .diff-desc { font-size: 9.5px; }
   .stat-item dd { font-size: 15px; }
   .primary-btn { padding: 11px 14px; font-size: 16px; }
 }
@@ -3004,8 +3180,11 @@ button:focus-visible {
   .stock-dots .dot { height: 6px; }
   .rice-action-pill { min-width: 56px; padding: 3px 5px; font-size: 9px; }
   .prep-sub-btn { padding: 2px 3px; gap: 1.5px; }
-  .prep-sub-icon { width: 14px; height: 14px; }
+  .prep-sub-icon { width: 13px; height: 13px; }
+  .prep-sub-label { font-size: 7.5px; line-height: 1.05; }
+  .prep-sub-stock { font-size: 8px; }
   .fresh-slot { height: 4px; }
+  .prep-sub-progress, .rice-progress-track { height: 5px; }
   .make-btn { padding: 2px 2px 3px; }
   .instant-tag { margin-top: 11px; font-size: 7.5px; }
   .make-icon { width: 22px; height: 22px; margin-top: 10px; }
@@ -3022,6 +3201,11 @@ button:focus-visible {
   .howto-page { gap: 4px; }
   .howto-diagram { padding: 5px 4px; }
   .howto-page-desc { font-size: 10px; line-height: 1.32; min-height: 2.6em; }
+  .difficulty-picker { gap: 2px; }
+  .difficulty-tabs { padding: 2px; gap: 3px; }
+  .diff-tab { padding: 4px 2px; font-size: 10.5px; }
+  .diff-desc { font-size: 9px; line-height: 1.15; }
+  .start-best { font-size: 11.5px; }
   .result-score { font-size: 32px; }
   .stat-item { padding: 5px 2px; }
   .stat-item dd { font-size: 14px; }

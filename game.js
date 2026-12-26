@@ -79,6 +79,61 @@
     MAX_SAME_PREP_ORDERS: 2,
     EMPTY_BOARD_SPAWN_DELAY: 0.35,
 
+    DIFFICULTY_ORDER: ['easy', 'normal', 'hard'],
+    DIFFICULTIES: {
+      easy: {
+        id: 'easy',
+        label: 'かんたん',
+        desc: '天むすなし・ゆったり待ち時間・2個注文なし',
+        sectionTitle: '具材（鮭は上で焼いて下で握る）',
+        allowTenmusu: false,
+        tenmusuUnlockTime: Infinity,
+        patienceOffset: 5,
+        allowDoubleOrder: false,
+        doubleOrderStart: Infinity,
+        doubleChanceScale: 0,
+        expressPatience: 12,
+        expressBonusScore: 400,
+        expressDelaySec: 1.5,
+      },
+      normal: {
+        id: 'normal',
+        label: 'ふつう',
+        desc: '全4具材・標準バランス',
+        sectionTitle: '具材（鮭・天むすは上で仕込んで下で握る）',
+        allowTenmusu: true,
+        tenmusuUnlockTime: 10,
+        patienceOffset: 0,
+        allowDoubleOrder: true,
+        doubleOrderStart: 50,
+        doubleChanceScale: 1.0,
+        expressPatience: 10,
+        expressBonusScore: 500,
+        expressDelaySec: 1.5,
+      },
+      hard: {
+        id: 'hard',
+        label: 'むずかしい',
+        desc: '最初から天むす・待ち時間短め・2個注文多め',
+        sectionTitle: '具材（鮭・天むすは上で仕込んで下で握る）',
+        allowTenmusu: true,
+        tenmusuUnlockTime: 0,
+        patienceOffset: -3,
+        allowDoubleOrder: true,
+        doubleOrderStart: 20,
+        doubleChanceScale: 1.4,
+        expressPatience: 8.5,
+        expressBonusScore: 600,
+        expressDelaySec: 1.5,
+      },
+    },
+
+    EXPRESS_CUSTOMER: {
+      everyN: 5,
+      expirePenalty: 0,
+      breaksCombo: false,
+    },
+
     SCORE: {
       speedBonusPerSec: 10,
       freshBonus: 100,
@@ -150,7 +205,7 @@
       freshBonusSec: 0.5,
       comboStep: 5,
       comboBonusSec: 1.5,
-      maxTotalSec: 15.0,
+      maxTotalSec: 60.0,
     },
 
     DOUBLE_ORDER_PATIENCE_BONUS: 3.5,
@@ -345,6 +400,15 @@
         tone({ freq: 320, endFreq: 170, type: 'sawtooth', duration: 0.18, gain: 0.12 });
         tone({ freq: 240, endFreq: 110, type: 'sawtooth', start: 0.12, duration: 0.22, gain: 0.12 });
       },
+      playExpressArrive() {
+        tone({ freq: 783.99, type: 'triangle', duration: 0.09, gain: 0.15 });
+        tone({ freq: 1046.5, type: 'triangle', start: 0.07, duration: 0.1, gain: 0.15 });
+        tone({ freq: 1318.5, type: 'sine', start: 0.14, duration: 0.2, gain: 0.14 });
+      },
+      playExpressMiss() {
+        tone({ freq: 523.25, type: 'sine', duration: 0.12, gain: 0.09 });
+        tone({ freq: 392.0, type: 'sine', start: 0.09, duration: 0.18, gain: 0.08 });
+      },
       playError() {
         tone({ freq: 190, endFreq: 150, type: 'square', duration: 0.07, gain: 0.06 });
       },
@@ -406,6 +470,8 @@
     countdownStep: 3,
     trainState: 'waiting',
     bonusTimeAdded: 0,
+    difficulty: 'normal',
+    expressWarnedCycle: 0,
   };
 
   let customers = [null, null, null];
@@ -453,11 +519,22 @@
   }
 
   /* =========================================================
-   * localStorage（自己ベストのみ保存）
+   * localStorage（難易度別の自己ベスト保存）
    * ========================================================= */
-  function loadBestScore() {
+  function getCurrentDifficulty() {
+    return CONFIG.DIFFICULTIES[gameState.difficulty] || CONFIG.DIFFICULTIES.normal;
+  }
+
+  function getBestScoreKey(diffId = gameState.difficulty) {
+    return `${CONFIG.STORAGE_BEST_KEY}_${diffId}`;
+  }
+
+  function loadBestScore(diffId = gameState.difficulty) {
     try {
-      const raw = window.localStorage.getItem(CONFIG.STORAGE_BEST_KEY);
+      let raw = window.localStorage.getItem(getBestScoreKey(diffId));
+      if (raw === null && diffId === 'normal') {
+        raw = window.localStorage.getItem(CONFIG.STORAGE_BEST_KEY);
+      }
       if (raw === null) return null;
       const num = Number(raw);
       return Number.isFinite(num) && num >= 0 ? Math.floor(num) : null;
@@ -466,12 +543,41 @@
     }
   }
 
-  function saveBestScore(value) {
+  function saveBestScore(value, diffId = gameState.difficulty) {
     try {
-      window.localStorage.setItem(CONFIG.STORAGE_BEST_KEY, String(Math.floor(value)));
+      window.localStorage.setItem(getBestScoreKey(diffId), String(Math.floor(value)));
     } catch {
       // ストレージ無効環境でもゲーム進行を止めない
     }
+  }
+
+  function hasAnyBestScore() {
+    try {
+      for (const diffId of CONFIG.DIFFICULTY_ORDER) {
+        if (loadBestScore(diffId) !== null) return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function setDifficulty(diffId) {
+    const resolved = CONFIG.DIFFICULTIES[diffId] ? diffId : 'normal';
+    const diff = CONFIG.DIFFICULTIES[resolved];
+    gameState.difficulty = resolved;
+    dom.app.dataset.difficulty = resolved;
+    if (dom.diffDesc) dom.diffDesc.textContent = diff.desc;
+    if (dom.ingredientsSectionTitle) {
+      dom.ingredientsSectionTitle.textContent = diff.sectionTitle;
+    }
+    dom.diffTabs.forEach((tab) => {
+      const active = tab.dataset.diff === resolved;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-checked', String(active));
+    });
+    scoreState.bestScore = loadBestScore(resolved);
+    updateStartBestDisplay();
   }
 
   /* =========================================================
@@ -496,10 +602,13 @@
     cutinOverlay: document.getElementById('cutin-overlay'),
     calloutText: document.getElementById('callout-text'),
     workbenchesSection: document.getElementById('workbenches-section'),
+    ingredientsSectionTitle: document.getElementById('ingredients-section-title'),
 
     screenStart: document.getElementById('screen-start'),
     screenPause: document.getElementById('screen-pause'),
     screenResult: document.getElementById('screen-result'),
+    diffTabs: Array.from(document.querySelectorAll('.diff-tab')),
+    diffDesc: document.getElementById('diff-desc'),
     startBestValue: document.getElementById('start-best-value'),
     btnStart: document.getElementById('btn-start'),
     howtoViewport: document.getElementById('howto-viewport'),
@@ -521,9 +630,11 @@
     rankingNameInput: document.getElementById('ranking-name-input'),
     rankingStatus: document.getElementById('ranking-status'),
     rankingList: document.getElementById('ranking-list'),
+    rankingDiffTabs: Array.from(document.querySelectorAll('.ranking-diff-tab')),
     btnRankingClose: document.getElementById('btn-ranking-close'),
 
     resultBadge: document.getElementById('result-badge'),
+    resultDiffPill: document.getElementById('result-diff-pill'),
     resultScore: document.getElementById('result-score'),
     resultBest: document.getElementById('result-best'),
     resultServed: document.getElementById('result-served'),
@@ -719,6 +830,7 @@
     pop.className = 'float-pop';
     if (variant === 'fresh') pop.classList.add('is-fresh');
     if (variant === 'bad') pop.classList.add('is-bad');
+    if (variant === 'safe') pop.classList.add('is-safe');
     pop.textContent = text;
     slot.popupLayer.appendChild(pop);
     setTimeout(() => pop.remove(), 900);
@@ -781,6 +893,7 @@
 
   function startPrepIngredient(type, fromMakeFallback = false) {
     if (gameState.screen !== 'playing') return false;
+    if (type === 'tenmusu' && !getCurrentDifficulty().allowTenmusu) return false;
     const cfg = CONFIG.INGREDIENTS[type];
     const p = prepState[type];
     const ui = dom.prepItems[type];
@@ -829,6 +942,7 @@
    * ========================================================= */
   function handleMakeButton(type) {
     if (gameState.screen !== 'playing') return;
+    if (type === 'tenmusu' && !getCurrentDifficulty().allowTenmusu) return;
     const cfg = CONFIG.INGREDIENTS[type];
     if (!cfg) return;
 
@@ -959,10 +1073,12 @@
     if (!item || item.served) return false;
 
     const cfg = CONFIG.INGREDIENTS[type];
+    const diff = getCurrentDifficulty();
     const mult = getComboMultiplier(scoreState.combo);
     const speedBonus = Math.floor(Math.max(0, c.timeLeft)) * CONFIG.SCORE.speedBonusPerSec;
     const freshBonus = (isFresh && !fromStock) ? CONFIG.SCORE.freshBonus : 0;
-    const gained = Math.floor((cfg.baseScore + speedBonus + freshBonus) * mult);
+    const expressBonus = c.isExpress ? diff.expressBonusScore : 0;
+    const gained = Math.floor((cfg.baseScore + speedBonus + freshBonus + expressBonus) * mult);
 
     item.served = true;
     scoreState.score += gained;
@@ -972,17 +1088,19 @@
       scoreState.maxCombo = scoreState.combo;
     }
 
-    SoundFX.playServe(scoreState.combo, freshBonus > 0);
+    SoundFX.playServe(scoreState.combo, freshBonus > 0 || c.isExpress);
     setMood('happy', 0.75);
     pulseClass(dom.customerSlots[slotIdx].root, 'is-served-flash', 320);
     pulseClass(dom.hudComboBox, 'hud-combo-bump', 240);
 
-    const popLabel = freshBonus > 0
-      ? `できたて! +${gained}`
-      : fromStock
-        ? `即提供! +${gained}`
-        : `+${gained}`;
-    spawnPopup(slotIdx, popLabel, freshBonus > 0 ? 'fresh' : 'good');
+    const popLabel = c.isExpress
+      ? `特急! +${gained}`
+      : freshBonus > 0
+        ? `できたて! +${gained}`
+        : fromStock
+          ? `即提供! +${gained}`
+          : `+${gained}`;
+    spawnPopup(slotIdx, popLabel, (freshBonus > 0 || c.isExpress) ? 'fresh' : 'good');
 
     // 「なぜか」電車の発車時刻が遅れる（制限時間延長）判定
     let extendSec = 0;
@@ -992,6 +1110,10 @@
     if (freshBonus > 0) {
       extendSec += CONFIG.TIME_EXTEND.freshBonusSec;
       extendReason = 'うますぎて車掌が待った！';
+    }
+    if (c.isExpress) {
+      extendSec += diff.expressDelaySec;
+      extendReason = '特急のお客さんに感謝された！';
     }
     if (isComboMilestone) {
       extendSec += CONFIG.TIME_EXTEND.comboBonusSec;
@@ -1102,14 +1224,19 @@
   }
 
   function getAllowedIngredients({ allowPrep = true } = {}) {
+    const diff = getCurrentDifficulty();
     let keys = CONFIG.INGREDIENT_ORDER.slice();
+
+    if (!diff.allowTenmusu) {
+      keys = keys.filter((k) => k !== 'tenmusu');
+    }
 
     if (!allowPrep) {
       return keys.filter((k) => !CONFIG.INGREDIENTS[k].needsPrep);
     }
 
-    // 開始10秒は天むすを出さない
-    if (gameState.elapsed < CONFIG.TENMUSU_UNLOCK_TIME) {
+    // 難易度ごとの天むす解放タイミング
+    if (gameState.elapsed < diff.tenmusuUnlockTime) {
       keys = keys.filter((k) => k !== 'tenmusu');
     }
 
@@ -1134,11 +1261,17 @@
 
   function spawnCustomer(slotIdx) {
     const phase = getCurrentPhase();
+    const diff = getCurrentDifficulty();
     gameState.spawnedTotal += 1;
+    const isExpress = (gameState.spawnedTotal % CONFIG.EXPRESS_CUSTOMER.everyN === 0);
 
     let items = [];
-    // 初回プレイの最初の2人は理解しやすい順に出す
-    if (gameState.isFirstPlay && gameState.spawnedTotal === 1) {
+    if (isExpress) {
+      const expressCandidates = getAllowedIngredients({ allowPrep: true });
+      const expressType = pickWeightedIngredient(expressCandidates);
+      items = [{ type: expressType, served: false }];
+    } else if (gameState.isFirstPlay && gameState.spawnedTotal === 1) {
+      // 初回プレイの最初の2人は理解しやすい順に出す
       items = [{ type: Math.random() < 0.5 ? 'ume' : 'konbu', served: false }];
     } else if (gameState.isFirstPlay && gameState.spawnedTotal === 2) {
       items = [{ type: 'salmon', served: false }];
@@ -1147,7 +1280,13 @@
       const firstType = pickWeightedIngredient(firstCandidates);
       items.push({ type: firstType, served: false });
 
-      if (phase.doubleOrderChance > 0 && Math.random() < phase.doubleOrderChance) {
+      const baseDouble = phase.doubleOrderChance > 0
+        ? phase.doubleOrderChance
+        : (diff.allowDoubleOrder && gameState.elapsed >= diff.doubleOrderStart ? 0.20 : 0);
+      const doubleChance = diff.allowDoubleOrder
+        ? Math.min(0.6, baseDouble * diff.doubleChanceScale)
+        : 0;
+      if (doubleChance > 0 && Math.random() < doubleChance) {
         // 仕込み具材2個同時は避けて理不尽詰まりを防止
         const allowSecondPrep = !CONFIG.INGREDIENTS[firstType].needsPrep;
         const secondCandidates = getAllowedIngredients({ allowPrep: allowSecondPrep });
@@ -1156,10 +1295,16 @@
       }
     }
 
-    const jitter = (Math.random() * 2 - 1) * phase.patienceJitter;
-    let maxTime = Math.max(10, phase.patienceBase + jitter);
-    if (items.length === 2) {
-      maxTime += CONFIG.DOUBLE_ORDER_PATIENCE_BONUS;
+    let maxTime;
+    if (isExpress) {
+      const firstCfg = CONFIG.INGREDIENTS[items[0].type];
+      maxTime = Math.max(diff.expressPatience, firstCfg.needsPrep ? firstCfg.prepTime + 3.5 : diff.expressPatience);
+    } else {
+      const jitter = (Math.random() * 2 - 1) * phase.patienceJitter;
+      maxTime = Math.max(8, phase.patienceBase + diff.patienceOffset + jitter);
+      if (items.length === 2) {
+        maxTime += CONFIG.DOUBLE_ORDER_PATIENCE_BONUS;
+      }
     }
 
     // 他スロットと被りにくい乗客アバターを選ぶ
@@ -1190,7 +1335,13 @@
       maxTime,
       timeLeft: maxTime,
       dangerWarned: false,
+      isExpress,
     };
+
+    if (isExpress) {
+      SoundFX.playExpressArrive();
+      showToast('特急のお客さん到着！ボーナスチャンス！', 'warn', 1800);
+    }
 
     // 作り置きがあれば即座に自動提供
     tryAutoServeStocked();
@@ -1207,6 +1358,13 @@
       };
     }
     slotSpawnTimers[slotIdx] = Math.max(getCurrentPhase().spawnDelay, CONFIG.EXPIRE_LEAVE_SEC + 0.25);
+
+    if (expired && expired.isExpress) {
+      SoundFX.playExpressMiss();
+      spawnPopup(slotIdx, '特急発車… (セーフ)', 'safe');
+      showToast('特急は行っちゃった！コンボは継続！', 'info', 1800);
+      return;
+    }
 
     scoreState.score = Math.max(0, scoreState.score - CONFIG.SCORE.expirePenalty);
     scoreState.expiredCount += 1;
@@ -1361,6 +1519,17 @@
       if (customers[s] || leavingCustomers[s]) continue;
       if (slotSpawnTimers[s] > 0) {
         slotSpawnTimers[s] = Math.max(0, slotSpawnTimers[s] - dt);
+      }
+      if (
+        activeCount < phase.maxCustomers &&
+        slotSpawnTimers[s] > 0 &&
+        (gameState.spawnedTotal + 1) % CONFIG.EXPRESS_CUSTOMER.everyN === 0
+      ) {
+        const nextCycle = Math.floor((gameState.spawnedTotal + 1) / CONFIG.EXPRESS_CUSTOMER.everyN);
+        if (gameState.expressWarnedCycle < nextCycle) {
+          gameState.expressWarnedCycle = nextCycle;
+          showToast('まもなく特急のお客さんが来るぞ！', 'warn', 1600);
+        }
       }
       if (activeCount < phase.maxCustomers && slotSpawnTimers[s] <= 0) {
         spawnCustomer(s);
@@ -1540,7 +1709,7 @@
       const ui = dom.customerSlots[s];
       if (!c) {
         if (leaving) {
-          ui.root.classList.remove('is-empty', 'is-warn', 'is-danger', 'is-double');
+          ui.root.classList.remove('is-empty', 'is-warn', 'is-danger', 'is-double', 'is-express');
           ui.root.classList.add('is-leaving');
           ui.root.dataset.temper = leaving.temper;
           ui.root.setAttribute('aria-hidden', 'true');
@@ -1550,7 +1719,7 @@
           }
         } else {
           ui.root.classList.add('is-empty');
-          ui.root.classList.remove('is-warn', 'is-danger', 'is-double', 'is-leaving');
+          ui.root.classList.remove('is-warn', 'is-danger', 'is-double', 'is-leaving', 'is-express');
           ui.root.setAttribute('aria-hidden', 'true');
         }
         continue;
@@ -1559,6 +1728,7 @@
       ui.root.dataset.temper = c.temper;
       ui.root.setAttribute('aria-hidden', 'false');
       ui.root.classList.toggle('is-double', c.items.length === 2);
+      ui.root.classList.toggle('is-express', Boolean(c.isExpress));
       ui.root.classList.toggle('is-warn', c.timeLeft <= CONFIG.WARNINGS.customerWarnSec && c.timeLeft > CONFIG.WARNINGS.customerDangerSec);
       ui.root.classList.toggle('is-danger', c.timeLeft <= CONFIG.WARNINGS.customerDangerSec);
 
@@ -1633,8 +1803,7 @@
     dom.prepRice.btn.classList.toggle('is-full', !riceState.cooking && riceState.count >= CONFIG.RICE.max);
     dom.prepRice.btn.classList.toggle('is-low-alert', !riceState.cooking && riceState.count <= 1);
     if (riceState.cooking) {
-      const rem = Math.max(0, CONFIG.RICE.cookTime - riceState.progress);
-      dom.prepRice.actionText.textContent = `炊飯中 ${rem.toFixed(1)}s`;
+      dom.prepRice.actionText.textContent = '炊飯中…';
       dom.prepRice.progress.style.width = `${Math.min(100, (riceState.progress / CONFIG.RICE.cookTime) * 100).toFixed(1)}%`;
     } else if (riceState.count >= CONFIG.RICE.max) {
       dom.prepRice.actionText.textContent = '満タン 6/6';
@@ -1687,8 +1856,7 @@
       }
 
       if (p.cooking) {
-        const rem = Math.max(0, cfg.prepTime - p.progress);
-        ui.actionText.textContent = `${cfg.cookingLabel} ${rem.toFixed(1)}s`;
+        ui.actionText.textContent = `${cfg.cookingLabel}…`;
         ui.progress.style.width = `${Math.min(100, (p.progress / cfg.prepTime) * 100).toFixed(1)}%`;
       } else if (p.stocks.length >= cfg.maxStock) {
         ui.actionText.textContent = `満タン`;
@@ -1752,8 +1920,9 @@
     gameState.didPrepOnce = false;
     gameState.spawnedTotal = 0;
     gameState.nextCustomerId = 1;
-    gameState.isFirstPlay = scoreState.bestScore === null;
+    gameState.isFirstPlay = !hasAnyBestScore();
     gameState.bonusTimeAdded = 0;
+    gameState.expressWarnedCycle = 0;
     setMood('normal', 0);
 
     customers = [null, null, null];
@@ -1907,13 +2076,20 @@
     gameState.lastTimestamp = null;
     clearGuides();
 
-    const prevBest = scoreState.bestScore;
+    const prevBest = loadBestScore(gameState.difficulty);
     if (prevBest === null || scoreState.score > prevBest) {
       scoreState.bestScore = scoreState.score;
       scoreState.isNewBest = scoreState.score > 0;
-      saveBestScore(scoreState.score);
+      saveBestScore(scoreState.score, gameState.difficulty);
     } else {
+      scoreState.bestScore = prevBest;
       scoreState.isNewBest = false;
+    }
+
+    const diff = getCurrentDifficulty();
+    if (dom.resultDiffPill) {
+      dom.resultDiffPill.textContent = diff.label;
+      dom.resultDiffPill.dataset.diff = diff.id;
     }
 
     dom.resultScore.textContent = String(scoreState.score);
@@ -1951,7 +2127,7 @@
     const detail = delay > 0
       ? `提供${served}個／最大${maxCombo}コンボ／延長+${delay.toFixed(1)}秒`
       : `提供${served}個／最大${maxCombo}コンボ`;
-    return `🍙『おにぎり、発車します！』\nスコア：${score}点（${detail}）\n${comment}`;
+    return `【${getCurrentDifficulty().label}】🍙『おにぎり、発車します！』\nスコア：${score}点（${detail}）\n${comment}`;
   }
 
   function shareResultToX() {
@@ -1969,9 +2145,15 @@
    * 週間ランキング接続準備（Cloudflare Pages Functions + D1 用受け口）
    * CONFIG.RANKING.enabled = true にするとUI表示＆API通信が有効化される
    * ========================================================= */
+  let rankingViewDifficulty = 'normal';
+
   const RankingAPI = {
-    async fetchWeekly() {
-      const res = await fetch(`${CONFIG.RANKING.apiBaseUrl}?limit=${CONFIG.RANKING.maxItems}`);
+    async fetchWeekly(diffId = gameState.difficulty) {
+      const qs = new URLSearchParams({
+        difficulty: diffId,
+        limit: String(CONFIG.RANKING.maxItems),
+      });
+      const res = await fetch(`${CONFIG.RANKING.apiBaseUrl}?${qs.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     },
@@ -1979,7 +2161,7 @@
       const res = await fetch(CONFIG.RANKING.apiBaseUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, ...payload }),
+        body: JSON.stringify({ name, difficulty: gameState.difficulty, ...payload }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
@@ -2011,19 +2193,29 @@
     });
   }
 
+  async function loadRankingFor(diffId) {
+    rankingViewDifficulty = CONFIG.DIFFICULTIES[diffId] ? diffId : 'normal';
+    dom.rankingDiffTabs.forEach((tab) => {
+      const active = tab.dataset.diff === rankingViewDifficulty;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    if (dom.rankingStatus) dom.rankingStatus.textContent = '読み込み中…';
+    try {
+      const data = await RankingAPI.fetchWeekly(rankingViewDifficulty);
+      renderRankingRows(data.items || data);
+    } catch {
+      if (dom.rankingStatus) dom.rankingStatus.textContent = 'ランキングを取得できませんでした';
+    }
+  }
+
   async function openRankingModal(allowSubmit) {
     if (!CONFIG.RANKING.enabled || !dom.screenRanking) return;
     dom.screenRanking.classList.remove('is-hidden');
     if (dom.rankingForm) {
       dom.rankingForm.classList.toggle('is-hidden', !allowSubmit);
     }
-    if (dom.rankingStatus) dom.rankingStatus.textContent = '読み込み中…';
-    try {
-      const data = await RankingAPI.fetchWeekly();
-      renderRankingRows(data.items || data);
-    } catch {
-      if (dom.rankingStatus) dom.rankingStatus.textContent = 'ランキングを取得できませんでした';
-    }
+    await loadRankingFor(gameState.difficulty);
   }
 
   function closeRankingModal() {
@@ -2043,6 +2235,9 @@
     dom.btnStartRanking?.addEventListener('click', () => openRankingModal(false));
     dom.btnResultRanking?.addEventListener('click', () => openRankingModal(scoreState.score > 0));
     dom.btnRankingClose?.addEventListener('click', closeRankingModal);
+    dom.rankingDiffTabs.forEach((tab) => {
+      tab.addEventListener('click', () => loadRankingFor(tab.dataset.diff));
+    });
     dom.rankingForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = (dom.rankingNameInput?.value || '').trim().slice(0, 12) || '名無しの職人';
@@ -2061,8 +2256,7 @@
           delaySec: gameState.bonusTimeAdded,
         });
         dom.rankingForm.classList.add('is-hidden');
-        const data = await RankingAPI.fetchWeekly();
-        renderRankingRows(data.items || data);
+        await loadRankingFor(gameState.difficulty);
       } catch {
         if (dom.rankingStatus) dom.rankingStatus.textContent = '送信に失敗しました';
       }
@@ -2073,6 +2267,9 @@
    * イベント登録
    * ========================================================= */
   dom.btnStart.addEventListener('click', startGame);
+  dom.diffTabs.forEach((tab) => {
+    tab.addEventListener('click', () => setDifficulty(tab.dataset.diff));
+  });
   dom.btnRetry.addEventListener('click', startGame);
   dom.btnPauseRetry.addEventListener('click', startGame);
   dom.btnShareX?.addEventListener('click', shareResultToX);
@@ -2129,6 +2326,6 @@
   // 初期表示
   initRankingUI();
   setHowtoPage(0);
-  updateStartBestDisplay();
+  setDifficulty('normal');
   renderFrame();
 })();
