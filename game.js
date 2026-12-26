@@ -95,6 +95,7 @@
         expressPatience: 12,
         expressBonusScore: 400,
         expressDelaySec: 1.5,
+        scoreScale: 0.72,
       },
       normal: {
         id: 'normal',
@@ -110,6 +111,7 @@
         expressPatience: 10,
         expressBonusScore: 500,
         expressDelaySec: 1.5,
+        scoreScale: 1.0,
       },
       hard: {
         id: 'hard',
@@ -125,6 +127,7 @@
         expressPatience: 8.5,
         expressBonusScore: 600,
         expressDelaySec: 1.5,
+        scoreScale: 1.1,
       },
     },
 
@@ -611,6 +614,13 @@
     diffDesc: document.getElementById('diff-desc'),
     startBestValue: document.getElementById('start-best-value'),
     btnStart: document.getElementById('btn-start'),
+    screenHowto: document.getElementById('screen-howto'),
+    btnOpenHowto: document.getElementById('btn-open-howto'),
+    btnHowtoClose: document.getElementById('btn-howto-close'),
+    howtoFirstBadge: document.getElementById('howto-first-badge'),
+    screenPrivacy: document.getElementById('screen-privacy'),
+    btnOpenPrivacy: document.getElementById('btn-open-privacy'),
+    btnPrivacyClose: document.getElementById('btn-privacy-close'),
     howtoViewport: document.getElementById('howto-viewport'),
     howtoPageNum: document.getElementById('howto-page-num'),
     howtoPages: Array.from(document.querySelectorAll('.howto-page')),
@@ -635,6 +645,7 @@
 
     resultBadge: document.getElementById('result-badge'),
     resultDiffPill: document.getElementById('result-diff-pill'),
+    noMissPill: document.getElementById('no-miss-pill'),
     resultScore: document.getElementById('result-score'),
     resultBest: document.getElementById('result-best'),
     resultServed: document.getElementById('result-served'),
@@ -2011,6 +2022,9 @@
     gameState.lastTimestamp = null;
     clearGuides();
     hideCallout();
+    closeHowtoModal();
+    closePrivacyModal();
+    closeRankingModal();
     setTrainState('waiting');
     setHowtoPage(0);
     updateStartBestDisplay();
@@ -2055,15 +2069,36 @@
     }, { passive: true });
   }
 
+  function openHowtoModal() {
+    if (!dom.screenHowto) return;
+    setHowtoPage(0);
+    dom.screenHowto.classList.remove('is-hidden');
+  }
+
+  function closeHowtoModal() {
+    if (dom.screenHowto) dom.screenHowto.classList.add('is-hidden');
+  }
+
+  function openPrivacyModal() {
+    if (dom.screenPrivacy) dom.screenPrivacy.classList.remove('is-hidden');
+  }
+
+  function closePrivacyModal() {
+    if (dom.screenPrivacy) dom.screenPrivacy.classList.add('is-hidden');
+  }
+
+  function isNoMissResult() {
+    return scoreState.servedCount >= 5 && scoreState.expiredCount === 0;
+  }
+
   function getResultComment() {
     const s = scoreState.score;
-    const served = scoreState.servedCount;
-    const expired = scoreState.expiredCount;
-    if (s >= 30000 && expired === 0) return 'もはや伝説。駅長も脱帽。';
-    if (s >= 24000 && expired === 0) return '満員ホームも全員ニッコリ！';
-    if (s >= 24000 || served >= 25) return 'すさまじい手さばき！あと一歩で完璧！';
-    if (s >= 15000 || served >= 18) return '駅前でウワサの繁盛店！';
-    if (s >= 8000 || served >= 12) return 'いい感じ！次はアツアツ狙ってみよう';
+    const scale = getCurrentDifficulty().scoreScale || 1.0;
+    if (s >= 45000 * scale) return 'もはや伝説。駅長も脱帽！';
+    if (s >= 33000 * scale) return 'ホームの神業！手が残像だ！';
+    if (s >= 22000 * scale) return 'すさまじい手さばき！駅前No.1！';
+    if (s >= 13000 * scale) return '駅前でウワサの繁盛店！';
+    if (s >= 6000 * scale) return 'いい感じ！次はできたてを狙ってみよう';
     return 'まずはご飯と鮭を先に仕込んでみよう！';
   }
 
@@ -2104,6 +2139,9 @@
         : '0.0s';
     }
     dom.newBestTag.classList.toggle('is-hidden', !scoreState.isNewBest);
+    if (dom.noMissPill) {
+      dom.noMissPill.classList.toggle('is-hidden', !isNoMissResult());
+    }
     dom.resultBadge.textContent = 'タイムアップ！';
 
     SoundFX.playFinish();
@@ -2113,6 +2151,9 @@
 
   function updateStartBestDisplay() {
     dom.startBestValue.textContent = scoreState.bestScore === null ? '---' : String(scoreState.bestScore);
+    if (dom.howtoFirstBadge) {
+      dom.howtoFirstBadge.classList.toggle('is-hidden', hasAnyBestScore());
+    }
   }
 
   /* =========================================================
@@ -2127,7 +2168,9 @@
     const detail = delay > 0
       ? `提供${served}個／最大${maxCombo}コンボ／延長+${delay.toFixed(1)}秒`
       : `提供${served}個／最大${maxCombo}コンボ`;
-    return `【${getCurrentDifficulty().label}】🍙『おにぎり、発車します！』\nスコア：${score}点（${detail}）\n${comment}`;
+    const diff = getCurrentDifficulty();
+    const tag = isNoMissResult() ? `${diff.label}・ノーミス✨` : diff.label;
+    return `【${tag}】🍙『おにぎり、発車します！』\nスコア：${score}点（${detail}）\n${comment}`;
   }
 
   function shareResultToX() {
@@ -2267,6 +2310,25 @@
    * イベント登録
    * ========================================================= */
   dom.btnStart.addEventListener('click', startGame);
+  dom.btnOpenHowto?.addEventListener('click', openHowtoModal);
+  dom.btnHowtoClose?.addEventListener('click', closeHowtoModal);
+  dom.btnOpenPrivacy?.addEventListener('click', openPrivacyModal);
+  dom.btnPrivacyClose?.addEventListener('click', closePrivacyModal);
+  dom.screenHowto?.addEventListener('click', (e) => {
+    if (e.target === dom.screenHowto) closeHowtoModal();
+  });
+  dom.screenPrivacy?.addEventListener('click', (e) => {
+    if (e.target === dom.screenPrivacy) closePrivacyModal();
+  });
+  dom.screenRanking?.addEventListener('click', (e) => {
+    if (e.target === dom.screenRanking) closeRankingModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closeHowtoModal();
+    closePrivacyModal();
+    closeRankingModal();
+  });
   dom.diffTabs.forEach((tab) => {
     tab.addEventListener('click', () => setDifficulty(tab.dataset.diff));
   });
