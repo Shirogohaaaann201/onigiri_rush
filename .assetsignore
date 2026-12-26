@@ -1,0 +1,9 @@
+.git
+.gitignore
+.assetsignore
+node_modules
+wrangler.jsonc
+worker.js
+functions
+schema.sql
+*.md
