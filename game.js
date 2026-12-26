@@ -231,7 +231,7 @@
 
     /* Cloudflare Pages Functions + D1 接続時は enabled を true にする */
     RANKING: {
-      enabled: false,
+      enabled: true,
       apiBaseUrl: '/api/ranking',
       storageNameKey: 'onigiri_station_player_name',
       maxItems: 20,
@@ -1949,6 +1949,7 @@
     scoreState.combo = 0;
     scoreState.maxCombo = 0;
     scoreState.isNewBest = false;
+    rankingSubmittedForRun = false;
 
     for (const s of dom.customerSlots) {
       s.popupLayer.textContent = '';
@@ -2189,6 +2190,7 @@
    * CONFIG.RANKING.enabled = true にするとUI表示＆API通信が有効化される
    * ========================================================= */
   let rankingViewDifficulty = 'normal';
+  let rankingSubmittedForRun = false;
 
   const RankingAPI = {
     async fetchWeekly(diffId = gameState.difficulty) {
@@ -2197,7 +2199,11 @@
         limit: String(CONFIG.RANKING.maxItems),
       });
       const res = await fetch(`${CONFIG.RANKING.apiBaseUrl}?${qs.toString()}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
       return res.json();
     },
     async submitScore(name, payload) {
@@ -2206,37 +2212,62 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, difficulty: gameState.difficulty, ...payload }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
       return res.json();
     },
   };
 
-  function renderRankingRows(items) {
+  function getRankingErrorMessage(err, fallback) {
+    if (err && err.status === 503) return 'ランキング準備中（D1未接続）';
+    if (err && err.status === 404) return 'ランキングはCloudflare公開版で利用できます';
+    return fallback;
+  }
+
+  function renderRankingRows(items, extraNote = '') {
     if (!dom.rankingList) return;
     dom.rankingList.textContent = '';
     if (!Array.isArray(items) || items.length === 0) {
-      dom.rankingStatus.textContent = 'まだ記録がありません';
+      dom.rankingStatus.textContent = extraNote || 'まだ記録がありません';
       return;
     }
-    dom.rankingStatus.textContent = `今週のTOP ${Math.min(CONFIG.RANKING.maxItems, items.length)}`;
+    const baseText = `今週のTOP ${Math.min(CONFIG.RANKING.maxItems, items.length)}`;
+    dom.rankingStatus.textContent = extraNote ? `${baseText}（${extraNote}）` : baseText;
     items.slice(0, CONFIG.RANKING.maxItems).forEach((row, idx) => {
       const li = document.createElement('li');
       li.className = 'ranking-row';
       const rank = document.createElement('span');
       rank.className = 'ranking-rank';
+      if (idx === 0) rank.classList.add('is-top1');
+      else if (idx === 1) rank.classList.add('is-top2');
+      else if (idx === 2) rank.classList.add('is-top3');
       rank.textContent = `${idx + 1}.`;
+
+      const nameWrap = document.createElement('span');
+      nameWrap.className = 'ranking-name-wrap';
       const name = document.createElement('span');
       name.className = 'ranking-name';
       name.textContent = String(row.name || '名無しの職人');
+      nameWrap.appendChild(name);
+      if (row.noMiss) {
+        const badge = document.createElement('span');
+        badge.className = 'ranking-nomiss';
+        badge.textContent = 'ノーミス';
+        nameWrap.appendChild(badge);
+      }
+
       const score = document.createElement('span');
       score.className = 'ranking-score';
       score.textContent = `${Number(row.score || 0).toLocaleString()}点`;
-      li.append(rank, name, score);
+      li.append(rank, nameWrap, score);
       dom.rankingList.appendChild(li);
     });
   }
 
-  async function loadRankingFor(diffId) {
+  async function loadRankingFor(diffId, extraNote = '') {
     rankingViewDifficulty = CONFIG.DIFFICULTIES[diffId] ? diffId : 'normal';
     dom.rankingDiffTabs.forEach((tab) => {
       const active = tab.dataset.diff === rankingViewDifficulty;
@@ -2246,9 +2277,12 @@
     if (dom.rankingStatus) dom.rankingStatus.textContent = '読み込み中…';
     try {
       const data = await RankingAPI.fetchWeekly(rankingViewDifficulty);
-      renderRankingRows(data.items || data);
-    } catch {
-      if (dom.rankingStatus) dom.rankingStatus.textContent = 'ランキングを取得できませんでした';
+      renderRankingRows(data.items || data, extraNote);
+    } catch (err) {
+      if (dom.rankingList) dom.rankingList.textContent = '';
+      if (dom.rankingStatus) {
+        dom.rankingStatus.textContent = getRankingErrorMessage(err, 'ランキングを取得できませんでした');
+      }
     }
   }
 
@@ -2256,7 +2290,7 @@
     if (!CONFIG.RANKING.enabled || !dom.screenRanking) return;
     dom.screenRanking.classList.remove('is-hidden');
     if (dom.rankingForm) {
-      dom.rankingForm.classList.toggle('is-hidden', !allowSubmit);
+      dom.rankingForm.classList.toggle('is-hidden', !(allowSubmit && !rankingSubmittedForRun));
     }
     await loadRankingFor(gameState.difficulty);
   }
@@ -2275,6 +2309,7 @@
     } catch {
       // ストレージ無効環境を無視
     }
+    const submitBtn = document.getElementById('btn-ranking-submit');
     dom.btnStartRanking?.addEventListener('click', () => openRankingModal(false));
     dom.btnResultRanking?.addEventListener('click', () => openRankingModal(scoreState.score > 0));
     dom.btnRankingClose?.addEventListener('click', closeRankingModal);
@@ -2283,25 +2318,33 @@
     });
     dom.rankingForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (rankingSubmittedForRun || submitBtn?.disabled) return;
       const name = (dom.rankingNameInput?.value || '').trim().slice(0, 12) || '名無しの職人';
       try {
         window.localStorage.setItem(CONFIG.RANKING.storageNameKey, name);
       } catch {
         // ストレージ無効環境を無視
       }
+      if (submitBtn) submitBtn.disabled = true;
       if (dom.rankingStatus) dom.rankingStatus.textContent = '送信中…';
       try {
-        await RankingAPI.submitScore(name, {
+        const res = await RankingAPI.submitScore(name, {
           score: scoreState.score,
           served: scoreState.servedCount,
           expired: scoreState.expiredCount,
           maxCombo: scoreState.maxCombo,
           delaySec: gameState.bonusTimeAdded,
         });
+        rankingSubmittedForRun = true;
         dom.rankingForm.classList.add('is-hidden');
-        await loadRankingFor(gameState.difficulty);
-      } catch {
-        if (dom.rankingStatus) dom.rankingStatus.textContent = '送信に失敗しました';
+        const rankNote = res && Number.isFinite(Number(res.rank)) ? `ただいま ${res.rank}位` : '登録しました';
+        await loadRankingFor(gameState.difficulty, rankNote);
+      } catch (err) {
+        if (dom.rankingStatus) {
+          dom.rankingStatus.textContent = getRankingErrorMessage(err, '送信に失敗しました');
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }
