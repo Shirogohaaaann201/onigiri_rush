@@ -661,14 +661,17 @@
       </section>
     </main>
 
-    <!-- 広告枠：スマホ・狭幅PC用（忍者AdMax 320×50 / 操作ボタンと離して配置） -->
+    <!-- 広告枠：スマホ・狭幅PC用（忍者AdMax 非同期 320×50 / 操作ボタンと離して配置） -->
     <footer class="ad-placeholder" aria-label="スポンサーリンク">
       <div class="ad-box" id="ad-slot-sp">
-        <script>
-          if (!window.matchMedia('(min-width: 1140px)').matches) {
-            document.write('<scr' + 'ipt src="https://adm.shinobi.jp/s/9cdeca4fc55867c1213347ae064ac802"><\/scr' + 'ipt>');
+        <!-- admax -->
+        <div class="admax-ads" data-admax-id="9cdeca4fc55867c1213347ae064ac802" style="display:inline-block;"></div>
+        <script type="text/javascript">
+          if (!window.matchMedia('(min-width: 768px) and (min-height: 640px)').matches) {
+            (admaxads = window.admaxads || []).push({admax_id: "9cdeca4fc55867c1213347ae064ac802",type: "banner"});
           }
         </script>
+        <!-- admax -->
       </div>
     </footer>
 
@@ -973,18 +976,22 @@
     </div>
   </div>
 
-  <!-- PCワイド画面用 サイド広告枠（忍者AdMax 300×250） -->
+  <!-- PC画面用 下部広告枠（忍者AdMax 非同期 728×90） -->
   <aside class="pc-ad-rail" aria-label="スポンサーリンク">
     <span class="pc-ad-label">広告</span>
     <div class="pc-ad-box" id="ad-slot-pc">
-      <script>
-        if (window.matchMedia('(min-width: 1140px)').matches) {
-          document.write('<scr' + 'ipt src="https://adm.shinobi.jp/s/d920ef6c958e0376b01773e7e3ac2b08"><\/scr' + 'ipt>');
+      <!-- admax -->
+      <div class="admax-ads" data-admax-id="d920ef6c958e0376b01773e7e3ac2b08" style="display:inline-block;width:728px;height:90px;"></div>
+      <script type="text/javascript">
+        if (window.matchMedia('(min-width: 768px) and (min-height: 640px)').matches) {
+          (admaxads = window.admaxads || []).push({admax_id: "d920ef6c958e0376b01773e7e3ac2b08",type: "banner"});
         }
       </script>
+      <!-- admax -->
     </div>
   </aside>
 
+  <script type="text/javascript" charset="utf-8" src="https://adm.shinobi.jp/st/t.js" async></script>
   <script src="game.js"></script>
 </body>
 </html>

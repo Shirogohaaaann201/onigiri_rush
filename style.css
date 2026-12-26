@@ -2066,7 +2066,7 @@ button:focus-visible {
   display: block;
 }
 
-/* ===== 広告枠（忍者AdMax：スマホ下部 / PCワイド右サイド） ===== */
+/* ===== 広告枠（忍者AdMax 非同期：スマホ下部 320×50 / PC下部 728×90） ===== */
 .ad-placeholder {
   flex: 0 0 auto;
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -2088,34 +2088,50 @@ button:focus-visible {
   display: none;
 }
 
-@media (min-width: 1140px) {
+@media (min-width: 768px) and (min-height: 640px) {
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #app {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+    max-height: none;
+  }
+
   .ad-placeholder {
     display: none;
   }
 
   .pc-ad-rail {
-    position: fixed;
-    top: 50%;
-    left: calc(50% + 260px);
-    transform: translateY(-50%);
-    width: 300px;
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 6px 12px 6px;
+    background: #131b24;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    z-index: 10;
+    gap: 3px;
   }
 
   .pc-ad-label {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
+    line-height: 1;
     letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.5);
   }
 
   .pc-ad-box {
-    width: 300px;
-    min-height: 250px;
+    width: 728px;
+    height: 90px;
     display: flex;
     align-items: center;
     justify-content: center;
