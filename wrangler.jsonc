@@ -12,5 +12,12 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "onigiri-ranking",
+      "database_id": "2c83e0c4-9d68-48e8-8115-e7cd9e1fbf61"
+    }
+  ]
 }
