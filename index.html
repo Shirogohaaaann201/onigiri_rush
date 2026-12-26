@@ -690,19 +690,39 @@
     <div class="overlay overlay-start" id="screen-start">
       <div class="modal-card start-card">
         <div class="station-sign start-header">
+          <div class="start-header-platform" aria-hidden="true"></div>
           <div class="start-header-text">
             <span class="station-line">駅前おにぎり屋</span>
-            <h1 class="game-title">おにぎり、<br>発車します！</h1>
-          </div>
-          <div class="start-mascot-badge" aria-hidden="true">
-            <svg class="start-okome" viewBox="0 0 80 80">
-              <use href="#icon-okome"/>
-              <circle cx="31" cy="36" r="2.8" fill="#2d2a26"/>
-              <circle cx="49" cy="36" r="2.8" fill="#2d2a26"/>
-              <path d="M33 42 Q40 48 47 42" fill="none" stroke="#2d2a26" stroke-width="2.5" stroke-linecap="round"/>
-              <circle cx="24" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
-              <circle cx="56" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
+            <h1 class="game-title">
+              <span class="title-line-top">
+                <svg class="title-spark title-spark-left" viewBox="0 0 28 24" aria-hidden="true">
+                  <polygon points="3,4 11,2 14,19 9,20"/>
+                  <polygon points="18,1 26,4 20,19 16,18"/>
+                </svg>
+                おにぎり、
+              </span>
+              <span class="title-line-bottom">発車します！</span>
+            </h1>
+            <svg class="title-speed-line" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true">
+              <polygon points="0,12 188,2 220,4 14,14"/>
+              <polygon points="30,14 140,8 148,10 56,14" opacity="0.65"/>
             </svg>
+          </div>
+          <div class="start-mascot-wrap" aria-hidden="true">
+            <svg class="title-spark title-spark-right" viewBox="0 0 24 24">
+              <polygon points="4,15 10,2 15,5 8,17"/>
+              <polygon points="11,19 20,11 23,16 14,22"/>
+            </svg>
+            <div class="start-mascot-badge">
+              <svg class="start-okome" viewBox="0 0 80 80">
+                <use href="#icon-okome"/>
+                <circle cx="31" cy="36" r="2.8" fill="#2d2a26"/>
+                <circle cx="49" cy="36" r="2.8" fill="#2d2a26"/>
+                <path d="M33 42 Q40 48 47 42" fill="none" stroke="#2d2a26" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="24" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
+                <circle cx="56" cy="42" r="3.4" fill="#ffadad" opacity="0.85"/>
+              </svg>
+            </div>
           </div>
         </div>
 
@@ -913,11 +933,11 @@
 
         <div class="modal-actions">
           <button type="button" class="primary-btn" id="btn-retry">もう1回！</button>
+          <button type="button" class="ranking-cta-btn is-hidden" id="btn-result-ranking">ランキングに登録する</button>
           <div class="modal-actions-row">
             <button type="button" class="share-x-btn" id="btn-share-x">𝕏 結果をポスト</button>
-            <button type="button" class="secondary-btn is-hidden" id="btn-result-ranking">ランキング</button>
+            <button type="button" class="ghost-btn result-title-btn" id="btn-result-title">タイトルへ</button>
           </div>
-          <button type="button" class="ghost-btn" id="btn-result-title">タイトルへ</button>
         </div>
       </div>
     </div>
@@ -935,6 +955,7 @@
           <button type="button" class="ranking-diff-tab" data-diff="hard" role="tab" aria-selected="false">むずかしい</button>
         </div>
         <p class="ranking-note">毎週月曜0時（日本時間）にリセット</p>
+        <p class="ranking-submit-hint is-hidden" id="ranking-submit-hint"></p>
         <form class="ranking-form is-hidden" id="ranking-form">
           <input type="text" id="ranking-name-input" class="ranking-input" maxlength="12" placeholder="名前（12文字まで）" autocomplete="off">
           <button type="submit" class="primary-btn ranking-submit-btn" id="btn-ranking-submit">登録</button>

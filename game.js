@@ -637,6 +637,7 @@
     btnResultRanking: document.getElementById('btn-result-ranking'),
     screenRanking: document.getElementById('screen-ranking'),
     rankingForm: document.getElementById('ranking-form'),
+    rankingSubmitHint: document.getElementById('ranking-submit-hint'),
     rankingNameInput: document.getElementById('ranking-name-input'),
     rankingStatus: document.getElementById('ranking-status'),
     rankingList: document.getElementById('ranking-list'),
@@ -1950,6 +1951,7 @@
     scoreState.maxCombo = 0;
     scoreState.isNewBest = false;
     rankingSubmittedForRun = false;
+    rankingSubmittedRank = null;
 
     for (const s of dom.customerSlots) {
       s.popupLayer.textContent = '';
@@ -2144,6 +2146,7 @@
       dom.noMissPill.classList.toggle('is-hidden', !isNoMissResult());
     }
     dom.resultBadge.textContent = 'タイムアップ！';
+    updateResultRankingButton();
 
     SoundFX.playFinish();
     setScreen('result');
@@ -2191,6 +2194,25 @@
    * ========================================================= */
   let rankingViewDifficulty = 'normal';
   let rankingSubmittedForRun = false;
+  let rankingSubmittedRank = null;
+
+  function updateResultRankingButton() {
+    if (!dom.btnResultRanking || !CONFIG.RANKING.enabled) return;
+    if (rankingSubmittedForRun) {
+      dom.btnResultRanking.textContent = rankingSubmittedRank !== null
+        ? `✓ 登録済み（${rankingSubmittedRank}位）・順位を見る`
+        : '✓ 登録済み・順位を見る';
+      dom.btnResultRanking.classList.remove('is-submit-cta');
+      dom.btnResultRanking.classList.add('is-submitted');
+    } else if (scoreState.score > 0) {
+      dom.btnResultRanking.textContent = 'ランキングに登録する';
+      dom.btnResultRanking.classList.add('is-submit-cta');
+      dom.btnResultRanking.classList.remove('is-submitted');
+    } else {
+      dom.btnResultRanking.textContent = 'ランキングを見る';
+      dom.btnResultRanking.classList.remove('is-submit-cta', 'is-submitted');
+    }
+  }
 
   const RankingAPI = {
     async fetchWeekly(diffId = gameState.difficulty) {
@@ -2289,8 +2311,16 @@
   async function openRankingModal(allowSubmit) {
     if (!CONFIG.RANKING.enabled || !dom.screenRanking) return;
     dom.screenRanking.classList.remove('is-hidden');
+    const canSubmit = allowSubmit && !rankingSubmittedForRun;
     if (dom.rankingForm) {
-      dom.rankingForm.classList.toggle('is-hidden', !(allowSubmit && !rankingSubmittedForRun));
+      dom.rankingForm.classList.toggle('is-hidden', !canSubmit);
+    }
+    if (dom.rankingSubmitHint) {
+      dom.rankingSubmitHint.classList.toggle('is-hidden', !canSubmit);
+      if (canSubmit) {
+        const diff = getCurrentDifficulty();
+        dom.rankingSubmitHint.textContent = `【${diff.label}】${scoreState.score.toLocaleString()}点 をランキングに登録できます`;
+      }
     }
     await loadRankingFor(gameState.difficulty);
   }
@@ -2336,8 +2366,11 @@
           delaySec: gameState.bonusTimeAdded,
         });
         rankingSubmittedForRun = true;
+        rankingSubmittedRank = res && Number.isFinite(Number(res.rank)) ? Number(res.rank) : null;
         dom.rankingForm.classList.add('is-hidden');
-        const rankNote = res && Number.isFinite(Number(res.rank)) ? `ただいま ${res.rank}位` : '登録しました';
+        if (dom.rankingSubmitHint) dom.rankingSubmitHint.classList.add('is-hidden');
+        updateResultRankingButton();
+        const rankNote = rankingSubmittedRank !== null ? `ただいま ${rankingSubmittedRank}位` : '登録しました';
         await loadRankingFor(gameState.difficulty, rankNote);
       } catch (err) {
         if (dom.rankingStatus) {

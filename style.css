@@ -2268,47 +2268,149 @@ button:focus-visible {
 }
 
 .start-header {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 10px;
   text-align: left;
-  padding: 12px 16px;
+  padding: 13px 14px 19px;
+  background:
+    repeating-conic-gradient(
+      from 4deg at 78% 48%,
+      rgba(54, 134, 214, 0.34) 0deg 10deg,
+      rgba(11, 37, 64, 0) 10deg 22deg
+    ),
+    radial-gradient(circle at 78% 48%, #1f64aa 0%, #0d3158 58%, #071e38 100%);
+  border-bottom: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+
+/* OGP下端イメージの黄色い点字ブロック＋線路ライン */
+.start-header-platform {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(196, 138, 0, 0.42) 0 4px,
+      transparent 4px 10px
+    ) 0 2px / 100% 3px no-repeat,
+    linear-gradient(180deg, #f6c93b 0 6px, #2f3842 6px 9px, #121820 9px 11px);
+  z-index: 2;
 }
 
 .start-header-text {
+  position: relative;
+  z-index: 2;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .station-line {
   display: inline-block;
-  font-size: 10.5px;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.18);
-  padding: 2px 9px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgba(11, 37, 64, 0.72);
+  border: 1.5px solid rgba(255, 224, 71, 0.65);
+  padding: 1.5px 8px;
   border-radius: 99px;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .game-title {
   margin: 0;
-  font-size: 24px;
-  line-height: 1.16;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 27px;
+  line-height: 1.06;
   font-weight: 900;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
-.start-mascot-badge {
+.title-line-top {
+  position: relative;
+  display: inline-block;
+  color: #ffffff;
+  transform: rotate(-1.5deg);
+  -webkit-text-stroke: 4px #08203b;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2.5px 0 #08203b);
+}
+
+.title-line-bottom {
+  display: inline-block;
+  color: #ffe047;
+  font-size: 1.08em;
+  margin-top: 1px;
+  transform: rotate(-2.8deg);
+  transform-origin: left center;
+  -webkit-text-stroke: 4.5px #08203b;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 0 #08203b);
+}
+
+.title-speed-line {
+  display: block;
+  width: 92%;
+  max-width: 196px;
+  height: 10px;
+  margin-top: -1px;
+  margin-left: 2px;
+  fill: #ffe047;
+  filter: drop-shadow(0 1.5px 0 #08203b);
+}
+
+.title-spark {
+  position: absolute;
+  fill: #ffe047;
+  pointer-events: none;
+  filter: drop-shadow(0 1.5px 0 #08203b);
+}
+
+.title-spark-left {
+  width: 18px;
+  height: 15px;
+  top: -15px;
+  right: 4px;
+  left: auto;
+}
+
+.start-mascot-wrap {
+  position: relative;
+  z-index: 2;
   flex: 0 0 auto;
-  width: 72px;
-  height: 72px;
-  border-radius: 999px;
-  background: #fffdf7;
-  border: 3px solid #ffd166;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  padding-right: 4px;
+}
+
+.title-spark-right {
+  width: 18px;
+  height: 18px;
+  top: -8px;
+  right: -4px;
+}
+
+.start-mascot-badge {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 3px solid #1b4332;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 3.5px #ffe047, 0 4px 10px rgba(0, 0, 0, 0.35);
   padding: 4px;
 }
 
@@ -2819,6 +2921,70 @@ button:focus-visible {
   box-shadow: 0 1px 0 #000000;
 }
 
+.ranking-cta-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: var(--station-blue);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 0 var(--station-blue-deep);
+  transition: transform 0.08s ease;
+}
+
+.ranking-cta-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--station-blue-deep);
+}
+
+.ranking-cta-btn.is-submit-cta {
+  background: linear-gradient(180deg, #ffbe26 0%, #e08200 100%);
+  color: #2c1600;
+  border: 2px solid #9a4a00;
+  box-shadow: 0 4px 0 #8a4300;
+  font-size: 15px;
+}
+
+.ranking-cta-btn.is-submit-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #8a4300;
+}
+
+.ranking-cta-btn.is-submitted {
+  background: #e6f4ec;
+  color: var(--nori-green);
+  border: 2px solid var(--nori-light);
+  box-shadow: none;
+  font-size: 13.5px;
+}
+
+.result-title-btn {
+  border: 1.5px solid #d5cab6;
+  border-radius: 10px;
+  background: #f5efe3;
+  color: #4b453d;
+  font-size: 13px;
+  padding: 10px 10px;
+}
+
+.result-title-btn:active {
+  background: #e7decb;
+}
+
+.ranking-submit-hint {
+  margin: 0;
+  width: 100%;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #8a4300;
+  background: #fff4cc;
+  border: 1.5px solid #f0b429;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
 /* 週間ランキングモーダル（接続準備） */
 .ranking-card {
   gap: 8px;
@@ -3294,9 +3460,11 @@ button:focus-visible {
   .privacy-card { padding: 12px 14px; gap: 8px; }
   .privacy-title { font-size: 16px; }
   .privacy-list { font-size: 11px; line-height: 1.48; gap: 5px; }
-  .start-header { padding: 9px 12px; gap: 12px; }
-  .game-title { font-size: 21px; }
-  .start-mascot-badge { width: 60px; height: 60px; padding: 3px; }
+  .start-header { padding: 10px 12px 16px; gap: 8px; }
+  .game-title { font-size: 24px; }
+  .start-mascot-badge { width: 66px; height: 66px; padding: 3px; }
+  .title-speed-line { height: 8px; }
+  .title-spark-left, .title-spark-right { width: 15px; height: 15px; }
   .howto-pager { padding: 6px 8px 7px; gap: 5px; }
   .howto-page { gap: 6px; }
   .howto-page-title { font-size: 13px; }
@@ -3379,9 +3547,16 @@ button:focus-visible {
   .privacy-list { font-size: 10.5px; line-height: 1.42; gap: 4px; }
   .howto-first-badge { font-size: 8.5px; padding: 1px 5px; }
   .footer-link-btn { font-size: 10px; padding: 2px 6px; }
-  .start-header { padding: 6px 10px; gap: 10px; }
-  .game-title { font-size: 19px; }
-  .start-mascot-badge { width: 48px; height: 48px; padding: 2px; border-width: 2px; }
+  .start-header { padding: 8px 10px 14px; gap: 6px; }
+  .start-header-platform { height: 8px; }
+  .station-line { font-size: 8.5px; margin-bottom: 3px; }
+  .game-title { font-size: 21px; }
+  .title-line-top { -webkit-text-stroke: 3px #08203b; }
+  .title-line-bottom { -webkit-text-stroke: 3.5px #08203b; }
+  .title-speed-line { height: 7px; }
+  .title-spark-left { width: 13px; height: 11px; top: -12px; right: -9px; }
+  .title-spark-right { width: 13px; height: 13px; top: -6px; }
+  .start-mascot-badge { width: 54px; height: 54px; padding: 2px; border-width: 2.5px; box-shadow: 0 0 0 2.5px #ffe047, 0 3px 8px rgba(0, 0, 0, 0.35); }
   .howto-pager { padding: 5px 7px 6px; gap: 4px; }
   .howto-page { gap: 4px; }
   .howto-diagram { padding: 5px 4px; }
@@ -3395,7 +3570,8 @@ button:focus-visible {
   .stat-item { padding: 5px 2px; }
   .stat-item dd { font-size: 14px; }
   .primary-btn { padding: 9px 12px; font-size: 15px; }
-  .share-x-btn, .secondary-btn { padding: 8px 10px; font-size: 12.5px; }
+  .ranking-cta-btn, .ranking-cta-btn.is-submit-cta { padding: 9px 10px; font-size: 13.5px; }
+  .share-x-btn, .secondary-btn, .result-title-btn { padding: 8px 10px; font-size: 12.5px; }
 }
 
 /* 動きを減らす設定への配慮 */
