@@ -661,9 +661,15 @@
       </section>
     </main>
 
-    <!-- 広告枠プレースホルダー（操作ボタンと離して配置） -->
-    <footer class="ad-placeholder" aria-label="広告枠プレースホルダー">
-      <div class="ad-box">広告枠プレースホルダー (320×50想定)</div>
+    <!-- 広告枠：スマホ・狭幅PC用（忍者AdMax 320×50 / 操作ボタンと離して配置） -->
+    <footer class="ad-placeholder" aria-label="スポンサーリンク">
+      <div class="ad-box" id="ad-slot-sp">
+        <script>
+          if (!window.matchMedia('(min-width: 1140px)').matches) {
+            document.write('<scr' + 'ipt src="https://adm.shinobi.jp/s/9cdeca4fc55867c1213347ae064ac802"><\/scr' + 'ipt>');
+          }
+        </script>
+      </div>
     </footer>
 
     <!-- 横幅横断カットイン演出（3-2-1 / いらっしゃい！ / タイムアップ！） -->
@@ -849,7 +855,7 @@
         <ul class="privacy-list">
           <li>自己ベスト記録はブラウザの localStorage（お使いの端末内）にのみ保存され、外部へ送信されません。</li>
           <li>週間ランキング機能を利用する場合、入力されたプレイヤー名とスコアのみをランキング表示のために保存します。</li>
-          <li>広告配信時には、配信事業者が Cookie 等を利用する場合があります。</li>
+          <li>本サイトでは忍者AdMaxの広告を配信しており、配信事業者が Cookie 等を利用する場合があります。</li>
         </ul>
         <button type="button" class="secondary-btn" id="btn-privacy-close">閉じる</button>
       </div>
@@ -939,6 +945,18 @@
       </div>
     </div>
   </div>
+
+  <!-- PCワイド画面用 サイド広告枠（忍者AdMax 300×250） -->
+  <aside class="pc-ad-rail" aria-label="スポンサーリンク">
+    <span class="pc-ad-label">広告</span>
+    <div class="pc-ad-box" id="ad-slot-pc">
+      <script>
+        if (window.matchMedia('(min-width: 1140px)').matches) {
+          document.write('<scr' + 'ipt src="https://adm.shinobi.jp/s/d920ef6c958e0376b01773e7e3ac2b08"><\/scr' + 'ipt>');
+        }
+      </script>
+    </div>
+  </aside>
 
   <script src="game.js"></script>
 </body>
