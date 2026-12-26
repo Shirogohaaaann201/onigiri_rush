@@ -897,18 +897,29 @@
 
     <!-- 結果画面 -->
     <div class="overlay overlay-result is-hidden" id="screen-result">
-      <div class="modal-card result-card">
-        <div class="result-badge-row">
-          <div class="result-badge" id="result-badge">タイムアップ！</div>
-          <span class="result-diff-pill" id="result-diff-pill" data-diff="normal">ふつう</span>
-          <span class="no-miss-pill is-hidden" id="no-miss-pill">ノーミス!</span>
+      <div class="modal-card result-card" id="result-card" data-diff="normal">
+        <div class="result-diff-head" id="result-diff-head" data-diff="normal">
+          <span class="result-diff-label" id="result-diff-pill">ふつう</span>
         </div>
-        <h2 class="result-score-label">スコア</h2>
+
         <div class="result-score-wrap">
           <span class="result-score" id="result-score">0</span>
-          <span class="new-best-tag is-hidden" id="new-best-tag">NEW BEST!</span>
+          <span class="result-score-unit">点</span>
         </div>
+
+        <div class="result-awards" id="result-awards" hidden>
+          <span class="new-best-tag" id="new-best-tag" hidden>NEW BEST!</span>
+          <span class="no-miss-pill" id="no-miss-pill" hidden>★ ノーミス達成</span>
+        </div>
+
         <div class="result-best">自己ベスト：<strong id="result-best">0</strong> 点</div>
+
+        <!-- 順位プレビュー＆インライン登録フォーム（対象時のみ表示） -->
+        <div class="result-rank-preview" id="result-rank-preview" hidden></div>
+        <form class="result-ranking-form" id="result-ranking-form" hidden>
+          <input type="text" id="result-ranking-name" class="ranking-input result-ranking-input" maxlength="12" placeholder="名前（12文字まで）" autocomplete="off">
+          <button type="submit" class="ranking-inline-submit" id="btn-result-ranking-submit">登録</button>
+        </form>
 
         <dl class="result-stats">
           <div class="stat-item">
@@ -933,16 +944,16 @@
 
         <div class="modal-actions">
           <button type="button" class="primary-btn" id="btn-retry">もう1回！</button>
-          <button type="button" class="ranking-cta-btn is-hidden" id="btn-result-ranking">ランキングに登録する</button>
           <div class="modal-actions-row">
             <button type="button" class="share-x-btn" id="btn-share-x">𝕏 結果をポスト</button>
-            <button type="button" class="ghost-btn result-title-btn" id="btn-result-title">タイトルへ</button>
+            <button type="button" class="secondary-btn is-hidden" id="btn-result-ranking">ランキング</button>
           </div>
+          <button type="button" class="ghost-btn" id="btn-result-title">タイトルへ</button>
         </div>
       </div>
     </div>
 
-    <!-- 週間ランキングモーダル受け口（CONFIG.RANKING.enabled = true で有効化） -->
+    <!-- 週間ランキングモーダル（閲覧専用） -->
     <div class="overlay overlay-ranking is-hidden" id="screen-ranking" aria-label="週間ランキング">
       <div class="modal-card ranking-card">
         <div class="ranking-head">
@@ -955,11 +966,6 @@
           <button type="button" class="ranking-diff-tab" data-diff="hard" role="tab" aria-selected="false">むずかしい</button>
         </div>
         <p class="ranking-note">毎週月曜0時（日本時間）にリセット</p>
-        <p class="ranking-submit-hint is-hidden" id="ranking-submit-hint"></p>
-        <form class="ranking-form is-hidden" id="ranking-form">
-          <input type="text" id="ranking-name-input" class="ranking-input" maxlength="12" placeholder="名前（12文字まで）" autocomplete="off">
-          <button type="submit" class="primary-btn ranking-submit-btn" id="btn-ranking-submit">登録</button>
-        </form>
         <p class="ranking-status" id="ranking-status">準備中</p>
         <ol class="ranking-list" id="ranking-list"></ol>
         <button type="button" class="secondary-btn" id="btn-ranking-close">閉じる</button>

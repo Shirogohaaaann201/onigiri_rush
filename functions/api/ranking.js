@@ -3,6 +3,7 @@
  * D1 binding variable name: DB
  *
  * GET  /api/ranking?difficulty=normal&limit=20
+ *      (optional: &preview_score=12345&exclude_id=7&my_best_score=10000)
  * POST /api/ranking  { name, difficulty, score, served, expired, maxCombo, delaySec }
  */
 
@@ -115,6 +116,29 @@ export async function onRequestGet({ request, env }) {
     ? Math.max(1, Math.min(MAX_LIMIT, Math.floor(rawLimit)))
     : MAX_LIMIT;
 
+  const rawPreviewScore = url.searchParams.get('preview_score');
+  let previewScore = null;
+  if (rawPreviewScore !== null && rawPreviewScore !== '') {
+    if (!/^\d+$/.test(rawPreviewScore)) {
+      return jsonResponse({ error: 'INVALID_PREVIEW_SCORE' }, 400);
+    }
+    const parsed = Number(rawPreviewScore);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_SCORE) {
+      return jsonResponse({ error: 'INVALID_PREVIEW_SCORE' }, 400);
+    }
+    previewScore = parsed;
+  }
+
+  const rawExcludeId = url.searchParams.get('exclude_id');
+  const excludeId = rawExcludeId && /^\d+$/.test(rawExcludeId) && Number(rawExcludeId) > 0
+    ? Number(rawExcludeId)
+    : null;
+
+  const rawMyBest = url.searchParams.get('my_best_score');
+  const myBestScoreParam = rawMyBest && /^\d+$/.test(rawMyBest) && Number(rawMyBest) <= MAX_SCORE
+    ? Number(rawMyBest)
+    : null;
+
   const weekKey = getJstWeekKey();
 
   try {
@@ -139,7 +163,77 @@ export async function onRequestGet({ request, env }) {
       createdAt: row.createdAt,
     }));
 
-    return jsonResponse({ weekKey, difficulty, items });
+    const payload = { weekKey, difficulty, items };
+
+    if (previewScore !== null) {
+      // 既存テーブルを変更しない前提で、クライアント保存の exclude_id を今週・同難易度か検証して除外
+      let ownRow = null;
+      if (excludeId !== null) {
+        ownRow = await env.DB.prepare(
+          `SELECT id, score
+           FROM rankings
+           WHERE id = ? AND week_key = ? AND difficulty = ?`
+        )
+          .bind(excludeId, weekKey, difficulty)
+          .first();
+      }
+
+      const existingBestScore = ownRow
+        ? Number(ownRow.score)
+        : (myBestScoreParam !== null && myBestScoreParam > 0 ? myBestScoreParam : null);
+
+      // 自分の古い記録を除外し、同点は既存優先（score >= previewScore）
+      const projRow = ownRow
+        ? await env.DB.prepare(
+            `SELECT COUNT(*) + 1 AS rank
+             FROM rankings
+             WHERE week_key = ? AND difficulty = ? AND id != ? AND score >= ?`
+          )
+            .bind(weekKey, difficulty, ownRow.id, previewScore)
+            .first()
+        : await env.DB.prepare(
+            `SELECT COUNT(*) + 1 AS rank
+             FROM rankings
+             WHERE week_key = ? AND difficulty = ? AND score >= ?`
+          )
+            .bind(weekKey, difficulty, previewScore)
+            .first();
+
+      const projectedRank = Number(projRow?.rank ?? 1);
+      const isWeeklyBest = existingBestScore === null || previewScore > existingBestScore;
+      const canRegister = isWeeklyBest && projectedRank <= MAX_LIMIT;
+
+      let currentBestRank = null;
+      if (!isWeeklyBest && existingBestScore !== null) {
+        const curRow = ownRow
+          ? await env.DB.prepare(
+              `SELECT COUNT(*) + 1 AS rank
+               FROM rankings
+               WHERE week_key = ? AND difficulty = ? AND (score > ? OR (score = ? AND id < ?))`
+            )
+              .bind(weekKey, difficulty, existingBestScore, existingBestScore, ownRow.id)
+              .first()
+          : await env.DB.prepare(
+              `SELECT COUNT(*) + 1 AS rank
+               FROM rankings
+               WHERE week_key = ? AND difficulty = ? AND score > ?`
+            )
+              .bind(weekKey, difficulty, existingBestScore)
+              .first();
+        currentBestRank = Number(curRow?.rank ?? 1);
+      }
+
+      payload.preview = {
+        score: previewScore,
+        projectedRank,
+        isWeeklyBest,
+        canRegister,
+        existingBestScore,
+        currentBestRank,
+      };
+    }
+
+    return jsonResponse(payload);
   } catch (err) {
     console.error(JSON.stringify({
       event: 'ranking_query_error',
@@ -204,18 +298,27 @@ export async function onRequestPost({ request, env }) {
       .bind(weekKey, difficulty, name, score, served, expired, maxCombo, delaySec, noMiss)
       .run();
 
-    const rankRow = await env.DB.prepare(
-      `SELECT COUNT(*) + 1 AS rank
-       FROM rankings
-       WHERE week_key = ? AND difficulty = ? AND score > ?`
-    )
-      .bind(weekKey, difficulty, score)
-      .first();
+    const insertedId = insertRes.meta?.last_row_id ?? null;
+    const rankRow = insertedId !== null
+      ? await env.DB.prepare(
+          `SELECT COUNT(*) + 1 AS rank
+           FROM rankings
+           WHERE week_key = ? AND difficulty = ? AND (score > ? OR (score = ? AND id < ?))`
+        )
+          .bind(weekKey, difficulty, score, score, insertedId)
+          .first()
+      : await env.DB.prepare(
+          `SELECT COUNT(*) + 1 AS rank
+           FROM rankings
+           WHERE week_key = ? AND difficulty = ? AND score >= ?`
+        )
+          .bind(weekKey, difficulty, score)
+          .first();
 
     return jsonResponse(
       {
         ok: true,
-        id: insertRes.meta?.last_row_id ?? null,
+        id: insertedId,
         weekKey,
         difficulty,
         noMiss: Boolean(noMiss),
