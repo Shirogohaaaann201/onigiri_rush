@@ -80,6 +80,18 @@
     EMPTY_BOARD_SPAWN_DELAY: 0.35,
 
     DIFFICULTY_ORDER: ['easy', 'normal', 'hard'],
+    ENDLESS: {
+      id: 'endless',
+      label: '無限ラッシュ',
+      desc: '全4具材・おにぎりライフ3・特急客なし',
+      sectionTitle: '具材（鮭・天むすは上で仕込んで下で握る）',
+      storageBestKey: 'onigiri_station_endless_best',
+      maxLives: 3,
+      customersPerWave: 10,
+      swapCloseSec: 0.42,
+      swapDepartSec: 0.85,
+      swapArriveSec: 1.15,
+    },
     DIFFICULTIES: {
       easy: {
         id: 'easy',
@@ -474,6 +486,12 @@
     trainState: 'waiting',
     trainLivery: 'keihin',
     bonusTimeAdded: 0,
+    mode: 'timed',
+    lives: 3,
+    wave: 1,
+    endlessSwapStage: null,
+    endlessSwapTimer: 0,
+    endlessNextLivery: null,
     difficulty: 'normal',
     expressWarnedCycle: 0,
   };
@@ -489,6 +507,7 @@
   const scoreState = {
     score: 0,
     servedCount: 0,
+    customersServed: 0,
     expiredCount: 0,
     combo: 0,
     maxCombo: 0,
@@ -560,27 +579,89 @@
       for (const diffId of CONFIG.DIFFICULTY_ORDER) {
         if (loadBestScore(diffId) !== null) return true;
       }
+      if (loadEndlessBest() !== null) return true;
       return false;
     } catch {
       return false;
     }
   }
 
+  function loadEndlessBest() {
+    try {
+      const raw = window.localStorage.getItem(CONFIG.ENDLESS.storageBestKey);
+      if (raw === null) return null;
+      const num = Number(raw);
+      return Number.isFinite(num) && num >= 0 ? Math.floor(num) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveEndlessBest(value) {
+    try {
+      window.localStorage.setItem(CONFIG.ENDLESS.storageBestKey, String(Math.floor(value)));
+    } catch {
+      // ストレージ無効環境でもゲーム進行を止めない
+    }
+  }
+
+  function isEndlessMode() {
+    return gameState.mode === 'endless';
+  }
+
+  function formatElapsedClock(sec) {
+    const whole = Math.max(0, Math.floor(sec));
+    const m = Math.floor(whole / 60);
+    const s = whole % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function setGameMode(modeId) {
+    const resolved = modeId === 'endless' ? 'endless' : 'timed';
+    gameState.mode = resolved;
+    dom.app.dataset.mode = resolved;
+    dom.modeTabs.forEach((tab) => {
+      const active = tab.dataset.mode === resolved;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-checked', String(active));
+    });
+    if (dom.diffPicker) dom.diffPicker.hidden = resolved === 'endless';
+    if (dom.endlessSummary) dom.endlessSummary.hidden = resolved !== 'endless';
+    if (dom.btnStart) {
+      dom.btnStart.textContent = resolved === 'endless' ? '無限ラッシュ開始！' : '発車スタート！';
+    }
+    if (dom.ingredientsSectionTitle) {
+      dom.ingredientsSectionTitle.textContent = resolved === 'endless'
+        ? CONFIG.ENDLESS.sectionTitle
+        : getCurrentDifficulty().sectionTitle;
+    }
+    if (resolved === 'endless') {
+      dom.app.dataset.difficulty = 'normal';
+      scoreState.bestScore = loadEndlessBest();
+    } else {
+      dom.app.dataset.difficulty = gameState.difficulty;
+      scoreState.bestScore = loadBestScore(gameState.difficulty);
+    }
+    updateStartBestDisplay();
+  }
+
   function setDifficulty(diffId) {
     const resolved = CONFIG.DIFFICULTIES[diffId] ? diffId : 'normal';
     const diff = CONFIG.DIFFICULTIES[resolved];
     gameState.difficulty = resolved;
-    dom.app.dataset.difficulty = resolved;
-    if (dom.diffDesc) dom.diffDesc.textContent = diff.desc;
-    if (dom.ingredientsSectionTitle) {
-      dom.ingredientsSectionTitle.textContent = diff.sectionTitle;
+    if (!isEndlessMode()) {
+      dom.app.dataset.difficulty = resolved;
+      if (dom.ingredientsSectionTitle) {
+        dom.ingredientsSectionTitle.textContent = diff.sectionTitle;
+      }
+      scoreState.bestScore = loadBestScore(resolved);
     }
+    if (dom.diffDesc) dom.diffDesc.textContent = diff.desc;
     dom.diffTabs.forEach((tab) => {
       const active = tab.dataset.diff === resolved;
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-checked', String(active));
     });
-    scoreState.bestScore = loadBestScore(resolved);
     updateStartBestDisplay();
   }
 
@@ -591,10 +672,16 @@
     app: document.getElementById('app'),
     okomeBadge: document.getElementById('okome-badge'),
     hudTimeBox: document.getElementById('hud-time-box'),
+    hudTimeLabel: document.getElementById('hud-time-label'),
     hudTime: document.getElementById('hud-time'),
+    hudLives: document.getElementById('hud-lives'),
+    hudLifeIcons: Array.from(document.querySelectorAll('#hud-lives .hud-life-icon')),
     timeExtendPop: document.getElementById('time-extend-pop'),
+    hudScoreLabel: document.getElementById('hud-score-label'),
     hudScore: document.getElementById('hud-score'),
+    hudScoreSub: document.getElementById('hud-score-sub'),
     hudComboBox: document.getElementById('hud-combo-box'),
+    hudComboLabel: document.getElementById('hud-combo-label'),
     hudCombo: document.getElementById('hud-combo'),
     hudComboCount: document.getElementById('hud-combo-count'),
     btnMute: document.getElementById('btn-mute'),
@@ -611,9 +698,14 @@
     screenStart: document.getElementById('screen-start'),
     screenPause: document.getElementById('screen-pause'),
     screenResult: document.getElementById('screen-result'),
+    modeTabs: Array.from(document.querySelectorAll('.mode-tab')),
+    diffPicker: document.getElementById('diff-picker'),
+    endlessSummary: document.getElementById('endless-summary'),
     diffTabs: Array.from(document.querySelectorAll('.diff-tab')),
     diffDesc: document.getElementById('diff-desc'),
+    startBestText: document.getElementById('start-best-text'),
     startBestValue: document.getElementById('start-best-value'),
+    startBestUnit: document.getElementById('start-best-unit'),
     btnStart: document.getElementById('btn-start'),
     screenHowto: document.getElementById('screen-howto'),
     btnOpenHowto: document.getElementById('btn-open-howto'),
@@ -652,7 +744,13 @@
     resultRankingName: document.getElementById('result-ranking-name'),
     btnResultRankingSubmit: document.getElementById('btn-result-ranking-submit'),
     resultScore: document.getElementById('result-score'),
+    resultScoreUnit: document.getElementById('result-score-unit'),
     resultBest: document.getElementById('result-best'),
+    resultBestUnit: document.getElementById('result-best-unit'),
+    resultStatLabel1: document.getElementById('result-stat-label-1'),
+    resultStatLabel2: document.getElementById('result-stat-label-2'),
+    resultStatLabel3: document.getElementById('result-stat-label-3'),
+    resultStatLabel4: document.getElementById('result-stat-label-4'),
     resultServed: document.getElementById('result-served'),
     resultExpired: document.getElementById('result-expired'),
     resultMaxCombo: document.getElementById('result-max-combo'),
@@ -769,6 +867,11 @@
   }
 
   function getDefaultBannerText() {
+    if (isEndlessMode()) {
+      if (gameState.wave >= 5) return `第${gameState.wave}便！限界突破ラッシュ！`;
+      if (gameState.wave >= 3) return `第${gameState.wave}便！ホームは大混雑！`;
+      return `第${gameState.wave}便！どんどんさばけ！`;
+    }
     if (gameState.remaining <= 10) return 'まもなく発車！最後の一押し！';
     if (gameState.remaining <= 30) return '残り30秒！ここからが本番だ！';
     return 'さあ握れ！ホームは大盛況！';
@@ -837,6 +940,7 @@
   }
 
   function applyTimeExtension(addSec, reasonText) {
+    if (isEndlessMode()) return 0;
     const room = CONFIG.TIME_EXTEND.maxTotalSec - gameState.bonusTimeAdded;
     if (room <= 0.001 || addSec <= 0) return 0;
     const actual = Math.min(room, addSec);
@@ -881,7 +985,89 @@
     setTimeout(() => pop.remove(), 900);
   }
 
+  function getEndlessPhase(wave = gameState.wave) {
+    const w = Math.max(1, wave);
+    let patienceBase;
+    let patienceJitter;
+    let spawnDelay;
+    let doubleOrderChance;
+    if (w === 1) {
+      patienceBase = 16.0;
+      patienceJitter = 1.5;
+      spawnDelay = 0.95;
+      doubleOrderChance = 0.12;
+    } else if (w === 2) {
+      patienceBase = 13.5;
+      patienceJitter = 1.2;
+      spawnDelay = 0.72;
+      doubleOrderChance = 0.25;
+    } else if (w === 3) {
+      patienceBase = 11.5;
+      patienceJitter = 1.0;
+      spawnDelay = 0.55;
+      doubleOrderChance = 0.40;
+    } else if (w === 4) {
+      patienceBase = 9.8;
+      patienceJitter = 0.8;
+      spawnDelay = 0.42;
+      doubleOrderChance = 0.55;
+    } else {
+      const over = w - 5;
+      patienceBase = Math.max(6.4, 8.6 - over * 0.4);
+      patienceJitter = 0.6;
+      spawnDelay = Math.max(0.24, 0.34 - over * 0.03);
+      doubleOrderChance = Math.min(0.78, 0.68 + over * 0.03);
+    }
+    const maxCustomers = (w === 1 && scoreState.customersServed < 3) ? 2 : 3;
+    return {
+      name: `第${w}便`,
+      maxCustomers,
+      patienceBase,
+      patienceJitter,
+      spawnDelay,
+      doubleOrderChance,
+    };
+  }
+
+  function startEndlessTrainSwap() {
+    gameState.endlessNextLivery = pickTrainLivery(gameState.trainLivery);
+    gameState.endlessSwapStage = 'closing';
+    gameState.endlessSwapTimer = 0;
+    setTrainState('closing');
+  }
+
+  function stepEndlessTrainSwap(dt) {
+    if (!gameState.endlessSwapStage) return;
+    gameState.endlessSwapTimer += dt;
+    if (gameState.endlessSwapStage === 'closing' && gameState.endlessSwapTimer >= CONFIG.ENDLESS.swapCloseSec) {
+      gameState.endlessSwapStage = 'departing';
+      gameState.endlessSwapTimer = 0;
+      setTrainState('departing');
+    } else if (gameState.endlessSwapStage === 'departing' && gameState.endlessSwapTimer >= CONFIG.ENDLESS.swapDepartSec) {
+      const nextLivery = gameState.endlessNextLivery || pickTrainLivery(gameState.trainLivery);
+      gameState.endlessNextLivery = null;
+      setTrainState('waiting');
+      applyTrainLivery(nextLivery);
+      if (dom.stationStage) void dom.stationStage.offsetWidth;
+      setTrainState('arriving');
+      gameState.endlessSwapStage = 'arriving';
+      gameState.endlessSwapTimer = 0;
+      if (nextLivery === RARE_TRAIN_LIVERY) {
+        showToast(`第${gameState.wave}便！珍しい黄色い電車が到着！`, 'good', 2400);
+      } else {
+        showToast(`第${gameState.wave}便がホームに到着！スピードアップ！`, gameState.wave >= 3 ? 'rush' : 'warn', 2100);
+      }
+    } else if (gameState.endlessSwapStage === 'arriving' && gameState.endlessSwapTimer >= CONFIG.ENDLESS.swapArriveSec) {
+      setTrainState('open');
+      gameState.endlessSwapStage = null;
+      gameState.endlessSwapTimer = 0;
+    }
+  }
+
   function getCurrentPhase(elapsed = gameState.elapsed) {
+    if (isEndlessMode()) {
+      return getEndlessPhase(gameState.wave);
+    }
     if (gameState.remaining <= 10 && gameState.screen !== 'countdown') {
       return CONFIG.PHASES[CONFIG.PHASES.length - 1];
     }
@@ -1191,6 +1377,16 @@
     const allServed = c.items.every((it) => it.served);
     if (allServed) {
       customers[slotIdx] = null;
+      scoreState.customersServed += 1;
+      if (isEndlessMode()) {
+        const nextWave = Math.floor(scoreState.customersServed / CONFIG.ENDLESS.customersPerWave) + 1;
+        if (nextWave > gameState.wave) {
+          gameState.wave = nextWave;
+          SoundFX.playBell(nextWave >= 5);
+          showToast(`第${nextWave}便へ出発！ペースアップ！`, nextWave >= 3 ? 'rush' : 'warn', 2000);
+          startEndlessTrainSwap();
+        }
+      }
       slotSpawnTimers[slotIdx] = getCurrentPhase().spawnDelay;
     }
     return true;
@@ -1269,10 +1465,11 @@
   }
 
   function getAllowedIngredients({ allowPrep = true } = {}) {
+    const endless = isEndlessMode();
     const diff = getCurrentDifficulty();
     let keys = CONFIG.INGREDIENT_ORDER.slice();
 
-    if (!diff.allowTenmusu) {
+    if (!endless && !diff.allowTenmusu) {
       keys = keys.filter((k) => k !== 'tenmusu');
     }
 
@@ -1280,13 +1477,14 @@
       return keys.filter((k) => !CONFIG.INGREDIENTS[k].needsPrep);
     }
 
-    // 難易度ごとの天むす解放タイミング
-    if (gameState.elapsed < diff.tenmusuUnlockTime) {
+    // 難易度ごとの天むす解放タイミング（無限ラッシュは最初から解放）
+    if (!endless && gameState.elapsed < diff.tenmusuUnlockTime) {
       keys = keys.filter((k) => k !== 'tenmusu');
     }
 
-    // 残り8秒以下で在庫0かつ仕込み中でない天むすは新規に出さない
+    // 残り8秒以下で在庫0かつ仕込み中でない天むすは新規に出さない（90秒モードのみ）
     if (
+      !endless &&
       gameState.remaining <= CONFIG.TENMUSU_END_GUARD_TIME &&
       prepState.tenmusu.stocks.length === 0 &&
       !prepState.tenmusu.cooking
@@ -1305,10 +1503,11 @@
   }
 
   function spawnCustomer(slotIdx) {
+    const endless = isEndlessMode();
     const phase = getCurrentPhase();
     const diff = getCurrentDifficulty();
     gameState.spawnedTotal += 1;
-    const isExpress = (gameState.spawnedTotal % CONFIG.EXPRESS_CUSTOMER.everyN === 0);
+    const isExpress = !endless && (gameState.spawnedTotal % CONFIG.EXPRESS_CUSTOMER.everyN === 0);
 
     let items = [];
     if (isExpress) {
@@ -1325,12 +1524,17 @@
       const firstType = pickWeightedIngredient(firstCandidates);
       items.push({ type: firstType, served: false });
 
-      const baseDouble = phase.doubleOrderChance > 0
-        ? phase.doubleOrderChance
-        : (diff.allowDoubleOrder && gameState.elapsed >= diff.doubleOrderStart ? 0.20 : 0);
-      const doubleChance = diff.allowDoubleOrder
-        ? Math.min(0.6, baseDouble * diff.doubleChanceScale)
-        : 0;
+      let doubleChance = 0;
+      if (endless) {
+        doubleChance = phase.doubleOrderChance;
+      } else {
+        const baseDouble = phase.doubleOrderChance > 0
+          ? phase.doubleOrderChance
+          : (diff.allowDoubleOrder && gameState.elapsed >= diff.doubleOrderStart ? 0.20 : 0);
+        doubleChance = diff.allowDoubleOrder
+          ? Math.min(0.6, baseDouble * diff.doubleChanceScale)
+          : 0;
+      }
       if (doubleChance > 0 && Math.random() < doubleChance) {
         // 仕込み具材2個同時は避けて理不尽詰まりを防止
         const allowSecondPrep = !CONFIG.INGREDIENTS[firstType].needsPrep;
@@ -1344,6 +1548,12 @@
     if (isExpress) {
       const firstCfg = CONFIG.INGREDIENTS[items[0].type];
       maxTime = Math.max(diff.expressPatience, firstCfg.needsPrep ? firstCfg.prepTime + 3.5 : diff.expressPatience);
+    } else if (endless) {
+      const jitter = (Math.random() * 2 - 1) * phase.patienceJitter;
+      maxTime = Math.max(6.0, phase.patienceBase + jitter);
+      if (items.length === 2) {
+        maxTime += Math.max(1.8, CONFIG.DOUBLE_ORDER_PATIENCE_BONUS - (gameState.wave - 1) * 0.3);
+      }
     } else {
       const jitter = (Math.random() * 2 - 1) * phase.patienceJitter;
       maxTime = Math.max(8, phase.patienceBase + diff.patienceOffset + jitter);
@@ -1408,7 +1618,7 @@
       SoundFX.playExpressMiss();
       spawnPopup(slotIdx, '特急発車… (セーフ)', 'safe');
       showToast('特急は行っちゃった！コンボは継続！', 'info', 1800);
-      return;
+      return false;
     }
 
     scoreState.score = Math.max(0, scoreState.score - CONFIG.SCORE.expirePenalty);
@@ -1417,19 +1627,36 @@
 
     SoundFX.playExpire();
     setMood('shock', 1.1);
+
+    if (isEndlessMode()) {
+      gameState.lives = Math.max(0, gameState.lives - 1);
+      pulseClass(dom.hudTimeBox, 'hud-life-lost', 480);
+      spawnPopup(slotIdx, gameState.lives > 0 ? `ミス! 残${gameState.lives}` : '閉店！', 'bad');
+      if (gameState.lives <= 0) {
+        startEndingSequence('閉店！');
+        return true;
+      }
+      showToast(`おにぎりライフ -1！（残り${gameState.lives}）`, 'error', 2000);
+      return false;
+    }
+
     spawnPopup(slotIdx, `発車! -${CONFIG.SCORE.expirePenalty}`, 'bad');
     const msg = expired && expired.temper === 'angry'
       ? 'プンプン！お客さんが帰っちゃった！'
       : 'あわわ！電車に行かれちゃった！';
     showToast(msg, 'error', 2000);
+    return false;
   }
 
   /* =========================================================
    * ゲーム更新ループ（実時刻差分・フレームレート非依存）
    * ========================================================= */
   function stepSimulation(dt) {
+    const endless = isEndlessMode();
     gameState.elapsed += dt;
-    gameState.remaining = Math.max(0, CONFIG.GAME_DURATION + gameState.bonusTimeAdded - gameState.elapsed);
+    if (!endless) {
+      gameState.remaining = Math.max(0, CONFIG.GAME_DURATION + gameState.bonusTimeAdded - gameState.elapsed);
+    }
 
     // 退場アニメーション中の客タイマー更新
     for (let s = 0; s < leavingCustomers.length; s += 1) {
@@ -1440,32 +1667,38 @@
       }
     }
 
-    // 残り時間の節目合図（30秒・10秒）とBGMテンポ加速
-    const tempoLevel = gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining
-      ? 2
-      : gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining
-        ? 1
-        : 0;
-    SoundFX.setBgmTempoLevel(tempoLevel);
+    if (endless) {
+      stepEndlessTrainSwap(dt);
+      const tempoLevel = gameState.wave >= 5 ? 2 : gameState.wave >= 3 ? 1 : 0;
+      SoundFX.setBgmTempoLevel(tempoLevel);
+    } else {
+      // 残り時間の節目合図（30秒・10秒）とBGMテンポ加速
+      const tempoLevel = gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining
+        ? 2
+        : gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining
+          ? 1
+          : 0;
+      SoundFX.setBgmTempoLevel(tempoLevel);
 
-    if (!gameState.warned30 && gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining) {
-      gameState.warned30 = true;
-      SoundFX.playBell(false);
-      showToast('♪ 残り30秒！ここからが本番だ！', 'rush', 2600);
-      setMood('panic', 1.2);
-    }
-    if (!gameState.warned10 && gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining) {
-      gameState.warned10 = true;
-      SoundFX.playBell(true);
-      setTrainState('closing-soon');
-      showToast('♪ まもなく発車！最後の一押し！', 'rush', 2600);
-      setMood('panic', 1.5);
-    }
+      if (!gameState.warned30 && gameState.remaining <= CONFIG.WARNINGS.rushAtRemaining) {
+        gameState.warned30 = true;
+        SoundFX.playBell(false);
+        showToast('♪ 残り30秒！ここからが本番だ！', 'rush', 2600);
+        setMood('panic', 1.2);
+      }
+      if (!gameState.warned10 && gameState.remaining <= CONFIG.WARNINGS.finalAtRemaining) {
+        gameState.warned10 = true;
+        SoundFX.playBell(true);
+        setTrainState('closing-soon');
+        showToast('♪ まもなく発車！最後の一押し！', 'rush', 2600);
+        setMood('panic', 1.5);
+      }
 
-    // 90秒ちょうどで終了演出へ（その瞬間の客の時間切れ減点は発生させない）
-    if (gameState.remaining <= 0) {
-      startEndingSequence();
-      return;
+      // 90秒ちょうどで終了演出へ（その瞬間の客の時間切れ減点は発生させない）
+      if (gameState.remaining <= 0) {
+        startEndingSequence();
+        return;
+      }
     }
 
     // 店員の表情復帰
@@ -1543,7 +1776,8 @@
         }
       }
       if (c.timeLeft <= 0) {
-        expireCustomer(s);
+        const ended = expireCustomer(s);
+        if (ended) return;
       }
     }
 
@@ -1566,6 +1800,7 @@
         slotSpawnTimers[s] = Math.max(0, slotSpawnTimers[s] - dt);
       }
       if (
+        !endless &&
         activeCount < phase.maxCustomers &&
         slotSpawnTimers[s] > 0 &&
         (gameState.spawnedTotal + 1) % CONFIG.EXPRESS_CUSTOMER.everyN === 0
@@ -1730,22 +1965,62 @@
 
   function renderFrame() {
     // 1. HUD
-    dom.hudTime.textContent = gameState.remaining.toFixed(1);
-    dom.hudScore.textContent = String(scoreState.score);
-    const mult = getComboMultiplier(scoreState.combo);
-    dom.hudCombo.textContent = `×${mult.toFixed(1)}`;
-    dom.hudComboCount.textContent = `${scoreState.combo}連続`;
+    const endless = isEndlessMode();
+    if (endless) {
+      if (dom.hudTimeLabel) dom.hudTimeLabel.textContent = 'ライフ';
+      dom.hudTime.hidden = true;
+      if (dom.hudLives) {
+        dom.hudLives.hidden = false;
+        dom.hudLives.setAttribute('aria-label', `残りライフ${gameState.lives}`);
+        dom.hudLifeIcons.forEach((icon, idx) => {
+          icon.classList.toggle('is-alive', idx < gameState.lives);
+        });
+      }
+      if (dom.hudScoreLabel) dom.hudScoreLabel.textContent = '客数';
+      dom.hudScore.textContent = `${scoreState.customersServed}人`;
+      if (dom.hudScoreSub) {
+        dom.hudScoreSub.hidden = false;
+        dom.hudScoreSub.textContent = `${scoreState.servedCount}個`;
+      }
+      if (dom.hudComboLabel) dom.hudComboLabel.textContent = '経過';
+      dom.hudCombo.textContent = formatElapsedClock(gameState.elapsed);
+      dom.hudComboCount.textContent = `${scoreState.combo}連続`;
 
-    dom.hudTimeBox.classList.toggle('hud-time-warn', gameState.remaining <= 30 && gameState.remaining > 10);
-    dom.hudTimeBox.classList.toggle('hud-time-danger', gameState.remaining <= 10);
-    dom.hudComboBox.classList.toggle('hud-combo-hot', scoreState.combo >= 3);
-    dom.app.classList.toggle('is-rush', gameState.screen === 'playing' && gameState.remaining <= 30 && gameState.remaining > 10);
-    dom.app.classList.toggle('is-final', gameState.screen === 'playing' && gameState.remaining <= 10);
+      dom.hudTimeBox.classList.toggle('hud-time-warn', gameState.lives === 2);
+      dom.hudTimeBox.classList.toggle('hud-time-danger', gameState.lives <= 1);
+      dom.hudComboBox.classList.toggle('hud-combo-hot', scoreState.combo >= 3);
+      dom.app.classList.toggle('is-rush', gameState.screen === 'playing' && (gameState.wave === 3 || gameState.wave === 4));
+      dom.app.classList.toggle('is-final', gameState.screen === 'playing' && gameState.wave >= 5);
 
-    const phase = getCurrentPhase();
-    dom.phaseBadge.textContent = phase.name;
-    dom.phaseBadge.classList.toggle('is-rush', gameState.remaining <= 30 && gameState.remaining > 10);
-    dom.phaseBadge.classList.toggle('is-final', gameState.remaining <= 10);
+      const phase = getCurrentPhase();
+      dom.phaseBadge.textContent = phase.name;
+      dom.phaseBadge.classList.toggle('is-rush', gameState.wave === 3 || gameState.wave === 4);
+      dom.phaseBadge.classList.toggle('is-final', gameState.wave >= 5);
+    } else {
+      if (dom.hudTimeLabel) dom.hudTimeLabel.textContent = '残り時間';
+      dom.hudTime.hidden = false;
+      if (dom.hudLives) dom.hudLives.hidden = true;
+      if (dom.hudScoreLabel) dom.hudScoreLabel.textContent = 'スコア';
+      if (dom.hudScoreSub) dom.hudScoreSub.hidden = true;
+      if (dom.hudComboLabel) dom.hudComboLabel.textContent = 'コンボ';
+
+      dom.hudTime.textContent = gameState.remaining.toFixed(1);
+      dom.hudScore.textContent = String(scoreState.score);
+      const mult = getComboMultiplier(scoreState.combo);
+      dom.hudCombo.textContent = `×${mult.toFixed(1)}`;
+      dom.hudComboCount.textContent = `${scoreState.combo}連続`;
+
+      dom.hudTimeBox.classList.toggle('hud-time-warn', gameState.remaining <= 30 && gameState.remaining > 10);
+      dom.hudTimeBox.classList.toggle('hud-time-danger', gameState.remaining <= 10);
+      dom.hudComboBox.classList.toggle('hud-combo-hot', scoreState.combo >= 3);
+      dom.app.classList.toggle('is-rush', gameState.screen === 'playing' && gameState.remaining <= 30 && gameState.remaining > 10);
+      dom.app.classList.toggle('is-final', gameState.screen === 'playing' && gameState.remaining <= 10);
+
+      const phase = getCurrentPhase();
+      dom.phaseBadge.textContent = phase.name;
+      dom.phaseBadge.classList.toggle('is-rush', gameState.remaining <= 30 && gameState.remaining > 10);
+      dom.phaseBadge.classList.toggle('is-final', gameState.remaining <= 10);
+    }
 
     // 2. 客スロット（通常 / 怒り・困り / 退場演出）
     for (let s = 0; s < CONFIG.CUSTOMER_SLOTS; s += 1) {
@@ -1967,6 +2242,11 @@
     gameState.nextCustomerId = 1;
     gameState.isFirstPlay = !hasAnyBestScore();
     gameState.bonusTimeAdded = 0;
+    gameState.lives = CONFIG.ENDLESS.maxLives;
+    gameState.wave = 1;
+    gameState.endlessSwapStage = null;
+    gameState.endlessSwapTimer = 0;
+    gameState.endlessNextLivery = null;
     gameState.expressWarnedCycle = 0;
     setMood('normal', 0);
 
@@ -1979,6 +2259,7 @@
 
     scoreState.score = 0;
     scoreState.servedCount = 0;
+    scoreState.customersServed = 0;
     scoreState.expiredCount = 0;
     scoreState.combo = 0;
     scoreState.maxCombo = 0;
@@ -2023,15 +2304,24 @@
     gameState.rafId = window.requestAnimationFrame(gameLoop);
   }
 
-  function startEndingSequence() {
+  function startEndingSequence(calloutText = 'タイムアップ！') {
     gameState.phaseTimer = 0;
+    gameState.endlessSwapStage = null;
+    gameState.endlessSwapTimer = 0;
+    gameState.endlessNextLivery = null;
     clearGuides();
     SoundFX.stopBgm();
     setScreen('ending');
-    setTrainState('closing');
-    showCallout('タイムアップ！', 'end');
+    if (gameState.trainState !== 'departing' && gameState.trainState !== 'waiting') {
+      setTrainState('closing');
+    }
+    showCallout(calloutText, 'end');
     SoundFX.playDoorClose();
-    showToast('ガシャン！ドアが閉まったー！', 'warn', 0);
+    showToast(
+      calloutText === '閉店！' ? 'ガシャン！おにぎりライフが尽きた！' : 'ガシャン！ドアが閉まったー！',
+      'warn',
+      0
+    );
   }
 
   function pauseGame(reason = null) {
@@ -2148,6 +2438,16 @@
     return 'まずはご飯と鮭を先に仕込んでみよう！';
   }
 
+  function getEndlessResultComment() {
+    const n = scoreState.customersServed;
+    if (n >= 60) return '満員ホームを完全に掌握！化け物級！';
+    if (n >= 45) return 'とんでもない体力と手さばき！';
+    if (n >= 30) return 'ラッシュの嵐を耐え抜いた！';
+    if (n >= 18) return 'いいペース！次はさらに上の便へ！';
+    if (n >= 8) return '第2便以降の加速が本番！';
+    return 'まずはご飯と鮭を先に仕込んでみよう！';
+  }
+
   function finishGame() {
     if (gameState.rafId !== null) {
       window.cancelAnimationFrame(gameState.rafId);
@@ -2156,6 +2456,50 @@
     SoundFX.stopBgm();
     gameState.lastTimestamp = null;
     clearGuides();
+
+    resetResultRankingPreview();
+
+    if (isEndlessMode()) {
+      const prevBest = loadEndlessBest();
+      const record = scoreState.customersServed;
+      if (prevBest === null || record > prevBest) {
+        scoreState.bestScore = record;
+        scoreState.isNewBest = record > 0;
+        saveEndlessBest(record);
+      } else {
+        scoreState.bestScore = prevBest;
+        scoreState.isNewBest = false;
+      }
+
+      if (dom.resultCard) dom.resultCard.dataset.diff = 'endless';
+      if (dom.resultDiffHead) dom.resultDiffHead.dataset.diff = 'endless';
+      if (dom.resultDiffPill) dom.resultDiffPill.textContent = CONFIG.ENDLESS.label;
+
+      dom.resultScore.textContent = String(record);
+      if (dom.resultScoreUnit) dom.resultScoreUnit.textContent = '人';
+      dom.resultBest.textContent = String(scoreState.bestScore ?? 0);
+      if (dom.resultBestUnit) dom.resultBestUnit.textContent = '人';
+
+      if (dom.resultStatLabel1) dom.resultStatLabel1.textContent = 'おにぎり';
+      dom.resultServed.textContent = `${scoreState.servedCount}個`;
+      if (dom.resultStatLabel2) dom.resultStatLabel2.textContent = '到達便';
+      dom.resultExpired.textContent = `第${gameState.wave}便`;
+      if (dom.resultStatLabel3) dom.resultStatLabel3.textContent = '経過時間';
+      dom.resultMaxCombo.textContent = formatElapsedClock(gameState.elapsed);
+      if (dom.resultStatLabel4) dom.resultStatLabel4.textContent = '最大コンボ';
+      if (dom.resultDelaySec) dom.resultDelaySec.textContent = String(scoreState.maxCombo);
+      dom.resultComment.textContent = getEndlessResultComment();
+
+      if (dom.newBestTag) dom.newBestTag.hidden = !scoreState.isNewBest;
+      if (dom.noMissPill) dom.noMissPill.hidden = true;
+      if (dom.resultAwards) dom.resultAwards.hidden = !scoreState.isNewBest;
+      if (dom.btnResultRanking) dom.btnResultRanking.classList.add('is-hidden');
+
+      SoundFX.playFinish();
+      setScreen('result');
+      updateStartBestDisplay();
+      return;
+    }
 
     const prevBest = loadBestScore(gameState.difficulty);
     if (prevBest === null || scoreState.score > prevBest) {
@@ -2173,22 +2517,31 @@
     if (dom.resultDiffPill) dom.resultDiffPill.textContent = diff.label;
 
     dom.resultScore.textContent = scoreState.score.toLocaleString();
+    if (dom.resultScoreUnit) dom.resultScoreUnit.textContent = '点';
     dom.resultBest.textContent = (scoreState.bestScore ?? 0).toLocaleString();
+    if (dom.resultBestUnit) dom.resultBestUnit.textContent = '点';
+
+    if (dom.resultStatLabel1) dom.resultStatLabel1.textContent = '提供数';
     dom.resultServed.textContent = String(scoreState.servedCount);
+    if (dom.resultStatLabel2) dom.resultStatLabel2.textContent = '時間切れ';
     dom.resultExpired.textContent = String(scoreState.expiredCount);
+    if (dom.resultStatLabel3) dom.resultStatLabel3.textContent = '最大コンボ';
     dom.resultMaxCombo.textContent = String(scoreState.maxCombo);
-    dom.resultComment.textContent = getResultComment();
+    if (dom.resultStatLabel4) dom.resultStatLabel4.textContent = '延長時間';
     if (dom.resultDelaySec) {
       dom.resultDelaySec.textContent = gameState.bonusTimeAdded > 0
         ? `+${gameState.bonusTimeAdded.toFixed(1)}s`
         : '0.0s';
     }
+    dom.resultComment.textContent = getResultComment();
     const isNoMiss = isNoMissResult();
     if (dom.newBestTag) dom.newBestTag.hidden = !scoreState.isNewBest;
     if (dom.noMissPill) dom.noMissPill.hidden = !isNoMiss;
     if (dom.resultAwards) dom.resultAwards.hidden = !(scoreState.isNewBest || isNoMiss);
+    if (dom.btnResultRanking) {
+      dom.btnResultRanking.classList.toggle('is-hidden', !CONFIG.RANKING.enabled);
+    }
 
-    resetResultRankingPreview();
     const previewSeq = resultPreviewSeq;
 
     SoundFX.playFinish();
@@ -2202,6 +2555,9 @@
 
   function updateStartBestDisplay() {
     dom.startBestValue.textContent = scoreState.bestScore === null ? '---' : String(scoreState.bestScore);
+    if (dom.startBestUnit) {
+      dom.startBestUnit.textContent = isEndlessMode() ? '人' : '点';
+    }
     if (dom.howtoFirstBadge) {
       dom.howtoFirstBadge.classList.toggle('is-hidden', hasAnyBestScore());
     }
@@ -2211,6 +2567,12 @@
    * Xシェア投稿
    * ========================================================= */
   function buildShareText() {
+    if (isEndlessMode()) {
+      const n = scoreState.customersServed;
+      const clock = formatElapsedClock(gameState.elapsed);
+      const comment = getEndlessResultComment();
+      return `【無限ラッシュ】🍙『おにぎり、発車します！』\n満足客数：${n}人（おにぎり${scoreState.servedCount}個／第${gameState.wave}便／${clock}／最大${scoreState.maxCombo}コンボ）\n${comment}`;
+    }
     const score = scoreState.score;
     const served = scoreState.servedCount;
     const maxCombo = scoreState.maxCombo;
@@ -2551,6 +2913,9 @@
     closePrivacyModal();
     closeRankingModal();
   });
+  dom.modeTabs.forEach((tab) => {
+    tab.addEventListener('click', () => setGameMode(tab.dataset.mode));
+  });
   dom.diffTabs.forEach((tab) => {
     tab.addEventListener('click', () => setDifficulty(tab.dataset.diff));
   });
@@ -2612,5 +2977,6 @@
   applyTrainLivery(pickTrainLivery());
   setHowtoPage(0);
   setDifficulty('normal');
+  setGameMode('timed');
   renderFrame();
 })();

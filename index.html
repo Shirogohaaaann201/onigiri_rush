@@ -299,16 +299,22 @@
 
       <div class="hud-board">
         <div class="hud-cell hud-time" id="hud-time-box">
-          <span class="hud-label">残り時間</span>
+          <span class="hud-label" id="hud-time-label">残り時間</span>
           <span class="hud-value" id="hud-time">90.0</span>
+          <div class="hud-lives" id="hud-lives" hidden aria-label="残りライフ3">
+            <svg class="hud-life-icon is-alive" viewBox="0 0 80 80" aria-hidden="true"><use href="#icon-okome"/></svg>
+            <svg class="hud-life-icon is-alive" viewBox="0 0 80 80" aria-hidden="true"><use href="#icon-okome"/></svg>
+            <svg class="hud-life-icon is-alive" viewBox="0 0 80 80" aria-hidden="true"><use href="#icon-okome"/></svg>
+          </div>
           <span class="time-extend-pop" id="time-extend-pop" aria-hidden="true"></span>
         </div>
         <div class="hud-cell hud-score">
-          <span class="hud-label">スコア</span>
+          <span class="hud-label" id="hud-score-label">スコア</span>
           <span class="hud-value" id="hud-score">0</span>
+          <span class="hud-sub" id="hud-score-sub" hidden>0個</span>
         </div>
         <div class="hud-cell hud-combo" id="hud-combo-box">
-          <span class="hud-label">コンボ</span>
+          <span class="hud-label" id="hud-combo-label">コンボ</span>
           <span class="hud-value" id="hud-combo">×1.0</span>
           <span class="hud-sub" id="hud-combo-count">0連続</span>
         </div>
@@ -730,7 +736,11 @@
         </div>
 
         <div class="start-panel">
-          <div class="difficulty-picker" role="radiogroup" aria-label="難易度選択">
+          <div class="mode-tabs" role="radiogroup" aria-label="モード選択">
+            <button type="button" class="mode-tab is-active" data-mode="timed" role="radio" aria-checked="true">90秒アタック</button>
+            <button type="button" class="mode-tab" data-mode="endless" role="radio" aria-checked="false">無限ラッシュ</button>
+          </div>
+          <div class="difficulty-picker" id="diff-picker" role="radiogroup" aria-label="難易度選択">
             <div class="difficulty-tabs">
               <button type="button" class="diff-tab" data-diff="easy" role="radio" aria-checked="false">かんたん</button>
               <button type="button" class="diff-tab is-active" data-diff="normal" role="radio" aria-checked="true">ふつう</button>
@@ -738,7 +748,8 @@
             </div>
             <p class="diff-desc" id="diff-desc">全4具材・標準バランス</p>
           </div>
-          <div class="start-best" id="start-best">自己ベスト：<strong id="start-best-value">---</strong> 点</div>
+          <p class="endless-summary" id="endless-summary" hidden>全4具材・おにぎりライフ3・特急客なし</p>
+          <div class="start-best" id="start-best"><span id="start-best-text">自己ベスト：</span><strong id="start-best-value">---</strong> <span id="start-best-unit">点</span></div>
         </div>
 
         <button type="button" class="primary-btn" id="btn-start">発車スタート！</button>
@@ -907,7 +918,7 @@
 
         <div class="result-score-wrap">
           <span class="result-score" id="result-score">0</span>
-          <span class="result-score-unit">点</span>
+          <span class="result-score-unit" id="result-score-unit">点</span>
         </div>
 
         <div class="result-awards" id="result-awards" hidden>
@@ -915,7 +926,7 @@
           <span class="no-miss-pill" id="no-miss-pill" hidden>★ ノーミス達成</span>
         </div>
 
-        <div class="result-best">自己ベスト：<strong id="result-best">0</strong> 点</div>
+        <div class="result-best">自己ベスト：<strong id="result-best">0</strong> <span id="result-best-unit">点</span></div>
 
         <!-- 順位プレビュー＆インライン登録フォーム（対象時のみ表示） -->
         <div class="result-rank-preview" id="result-rank-preview" hidden></div>
@@ -926,19 +937,19 @@
 
         <dl class="result-stats">
           <div class="stat-item">
-            <dt>提供数</dt>
+            <dt id="result-stat-label-1">提供数</dt>
             <dd id="result-served">0</dd>
           </div>
           <div class="stat-item">
-            <dt>時間切れ</dt>
+            <dt id="result-stat-label-2">時間切れ</dt>
             <dd id="result-expired">0</dd>
           </div>
           <div class="stat-item">
-            <dt>最大コンボ</dt>
+            <dt id="result-stat-label-3">最大コンボ</dt>
             <dd id="result-max-combo">0</dd>
           </div>
           <div class="stat-item">
-            <dt>延長時間</dt>
+            <dt id="result-stat-label-4">延長時間</dt>
             <dd id="result-delay-sec">+0.0s</dd>
           </div>
         </dl>
