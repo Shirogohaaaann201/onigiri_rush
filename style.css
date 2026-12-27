@@ -2890,17 +2890,47 @@ button:focus-visible {
   border-color: var(--ume-red);
 }
 
+.diag-compare-card.is-timed {
+  background: #eef4fb;
+  border-color: var(--station-blue);
+}
+
+.diag-compare-card.is-endless {
+  background: #f3eefe;
+  border-color: #6d28d9;
+}
+
 .diag-badge-good,
-.diag-badge-bad {
+.diag-badge-bad,
+.diag-badge-timed,
+.diag-badge-endless {
   font-size: 9.5px;
   font-weight: 900;
   color: #fff;
   padding: 1px 8px;
   border-radius: 99px;
+  white-space: nowrap;
 }
 
 .diag-badge-good { background: var(--nori-green); }
 .diag-badge-bad { background: var(--ume-red); }
+.diag-badge-timed { background: var(--station-blue); }
+.diag-badge-endless { background: #6d28d9; }
+
+.diag-mode-main {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  margin: 4px 0 2px;
+}
+
+.diag-compare-card.is-timed .diag-mode-main {
+  color: var(--station-blue);
+}
+
+.diag-compare-card.is-endless .diag-mode-main {
+  color: #5b21b6;
+}
 
 .diag-trash-circle {
   width: 34px;
