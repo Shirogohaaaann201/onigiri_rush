@@ -1982,7 +1982,7 @@
         dom.hudScoreSub.hidden = false;
         dom.hudScoreSub.textContent = `${scoreState.servedCount}個`;
       }
-      if (dom.hudComboLabel) dom.hudComboLabel.textContent = '経過';
+      if (dom.hudComboLabel) dom.hudComboLabel.textContent = '営業時間';
       dom.hudCombo.textContent = formatElapsedClock(gameState.elapsed);
       dom.hudComboCount.textContent = `${scoreState.combo}連続`;
 
@@ -2484,7 +2484,7 @@
       dom.resultServed.textContent = `${scoreState.servedCount}個`;
       if (dom.resultStatLabel2) dom.resultStatLabel2.textContent = '到達便';
       dom.resultExpired.textContent = `第${gameState.wave}便`;
-      if (dom.resultStatLabel3) dom.resultStatLabel3.textContent = '経過時間';
+      if (dom.resultStatLabel3) dom.resultStatLabel3.textContent = '営業時間';
       dom.resultMaxCombo.textContent = formatElapsedClock(gameState.elapsed);
       if (dom.resultStatLabel4) dom.resultStatLabel4.textContent = '最大コンボ';
       if (dom.resultDelaySec) dom.resultDelaySec.textContent = String(scoreState.maxCombo);
