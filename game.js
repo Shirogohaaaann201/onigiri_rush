@@ -472,6 +472,7 @@
     phaseTimer: 0,
     countdownStep: 3,
     trainState: 'waiting',
+    trainLivery: 'keihin',
     bonusTimeAdded: 0,
     difficulty: 'normal',
     expressWarnedCycle: 0,
@@ -771,6 +772,35 @@
     if (gameState.remaining <= 10) return 'まもなく発車！最後の一押し！';
     if (gameState.remaining <= 30) return '残り30秒！ここからが本番だ！';
     return 'さあ握れ！ホームは大盛況！';
+  }
+
+  const TRAIN_LIVERIES = [
+    'yamanote',
+    'keihin',
+    'osaka-orange',
+    'sobu',
+    'hankyu',
+    'keikyu-red',
+    'nankai-southern',
+    'shinkansen',
+  ];
+  const RARE_TRAIN_LIVERY = 'doctor-yellow';
+  const RARE_TRAIN_CHANCE = 0.05;
+
+  function pickTrainLivery(excludeLivery = null) {
+    if (excludeLivery !== RARE_TRAIN_LIVERY && Math.random() < RARE_TRAIN_CHANCE) {
+      return RARE_TRAIN_LIVERY;
+    }
+    const pool = TRAIN_LIVERIES.filter((id) => id !== excludeLivery);
+    const list = pool.length > 0 ? pool : TRAIN_LIVERIES;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function applyTrainLivery(liveryId) {
+    gameState.trainLivery = liveryId;
+    if (dom.stationStage) {
+      dom.stationStage.dataset.livery = liveryId;
+    }
   }
 
   function setTrainState(state) {
@@ -1973,14 +2003,22 @@
     gameState.countdownStep = 3;
     setScreen('countdown');
 
-    // 右外待機→リフロー後に減速到着アニメーションを確実に発火
+    // 右外待機→車両カラー切替→リフロー後に減速到着アニメーションを確実に発火
     setTrainState('waiting');
+    const livery = pickTrainLivery(gameState.trainLivery);
+    applyTrainLivery(livery);
     if (dom.stationStage) void dom.stationStage.offsetWidth;
     setTrainState('arriving');
 
     showCallout('3', 'count');
     SoundFX.playCountdownTick(3);
-    showToast('電車がホームにすべり込む！', 'info', 0);
+    showToast(
+      livery === RARE_TRAIN_LIVERY
+        ? 'おっ！珍しい黄色い電車がすべり込む！'
+        : '電車がホームにすべり込む！',
+      livery === RARE_TRAIN_LIVERY ? 'good' : 'info',
+      0
+    );
     renderFrame();
     gameState.rafId = window.requestAnimationFrame(gameLoop);
   }
@@ -2571,6 +2609,7 @@
 
   // 初期表示
   initRankingUI();
+  applyTrainLivery(pickTrainLivery());
   setHowtoPage(0);
   setDifficulty('normal');
   renderFrame();

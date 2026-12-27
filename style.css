@@ -554,14 +554,14 @@ button:focus-visible {
 
 .train-roof-line {
   flex: 0 0 6px;
-  background: #b7c4d1;
+  background: var(--train-roof, #b7c4d1);
   border-radius: 6px 6px 0 0;
 }
 
 .train-body {
   position: relative;
   flex: 1 1 auto;
-  background: linear-gradient(180deg, #eff4f8 0%, #dfe8f0 70%, #cfdbe6 100%);
+  background: var(--train-body, linear-gradient(180deg, #eff4f8 0%, #dfe8f0 70%, #cfdbe6 100%));
   border-top: 1px solid rgba(110, 130, 150, 0.3);
   border-bottom: 1px solid rgba(110, 130, 150, 0.35);
   overflow: hidden;
@@ -571,9 +571,9 @@ button:focus-visible {
   position: absolute;
   left: 0;
   right: 0;
-  top: 56%;
-  height: 11px;
-  background: rgba(74, 128, 181, 0.42);
+  top: var(--train-stripe-top, 56%);
+  height: var(--train-stripe-height, 11px);
+  background: var(--train-stripe, rgba(74, 128, 181, 0.42));
 }
 
 .train-window {
@@ -582,8 +582,8 @@ button:focus-visible {
   height: 36%;
   width: 11%;
   border-radius: 3px;
-  background: rgba(160, 186, 212, 0.45);
-  border: 1px solid rgba(120, 145, 170, 0.32);
+  background: var(--train-win, rgba(160, 186, 212, 0.45));
+  border: 1px solid var(--train-win-border, rgba(120, 145, 170, 0.32));
 }
 
 .win-0 { left: 2%; }
@@ -593,11 +593,12 @@ button:focus-visible {
 
 .train-door-pair {
   position: absolute;
+  z-index: 1;
   top: 10%;
   bottom: 0;
   width: 12%;
   border-radius: 3px 3px 0 0;
-  border: 1px solid rgba(110, 130, 150, 0.45);
+  border: 1px solid var(--train-door-border, rgba(110, 130, 150, 0.45));
   overflow: hidden;
   background: #d3e0ea;
 }
@@ -609,8 +610,7 @@ button:focus-visible {
 .door-interior {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #f3e4c3 0%, #d9c59e 100%);
-  opacity: 0.72;
+  background: linear-gradient(180deg, #efe4cc 0%, #d8c7a8 100%);
 }
 
 .door-leaf {
@@ -618,8 +618,8 @@ button:focus-visible {
   top: 0;
   bottom: 0;
   width: 50%;
-  background: linear-gradient(180deg, #e5edf4 0%, #cfdae5 100%);
-  border: 1px solid rgba(110, 130, 150, 0.35);
+  background: var(--train-door, linear-gradient(180deg, #e5edf4 0%, #cfdae5 100%));
+  border: 1px solid var(--train-door-border, rgba(110, 130, 150, 0.35));
   transform: translateX(0%);
   transition: transform 0.38s ease-out;
 }
@@ -632,11 +632,198 @@ button:focus-visible {
   top: 12%;
   height: 34%;
   border-radius: 2px;
-  background: rgba(160, 186, 212, 0.5);
+  background: var(--train-win, rgba(160, 186, 212, 0.5));
 }
 
 .door-left { left: 0; }
 .door-right { right: 0; }
+
+/* ===== 車両カラーバリエーション（低コントラスト・ロゴ/名称なし） ===== */
+/* 在来線3扉：うぐいす緑帯 */
+.station-stage[data-livery="yamanote"] {
+  --train-body: linear-gradient(180deg, #eff3ef 0%, #dde4de 72%, #ccd5ce 100%);
+  --train-stripe: rgba(116, 178, 56, 0.56);
+  --train-door: linear-gradient(180deg, #e6ece6 0%, #cfd8d0 100%);
+}
+
+/* 在来線3扉：水色帯 */
+.station-stage[data-livery="keihin"] {
+  --train-body: linear-gradient(180deg, #eff4f8 0%, #dbe6ee 72%, #cad7e2 100%);
+  --train-stripe: rgba(52, 160, 214, 0.52);
+}
+
+/* 在来線3扉：淡いオレンジ車体＋白細帯 */
+.station-stage[data-livery="osaka-orange"] {
+  --train-roof: #c9bfb5;
+  --train-body: linear-gradient(180deg, #f7dac3 0%, #eec4a4 72%, #e4b28e 100%);
+  --train-stripe: rgba(255, 252, 245, 0.72);
+  --train-stripe-top: 57%;
+  --train-stripe-height: 6px;
+  --train-door: linear-gradient(180deg, #f1cfb5 0%, #e4b796 100%);
+  --train-door-border: rgba(155, 118, 92, 0.42);
+}
+
+/* 在来線3扉：淡い黄色帯 */
+.station-stage[data-livery="sobu"] {
+  --train-body: linear-gradient(180deg, #f3f3ee 0%, #e1e2da 72%, #d2d4ca 100%);
+  --train-stripe: rgba(232, 192, 42, 0.6);
+  --train-door: linear-gradient(180deg, #ecece6 0%, #d8dad0 100%);
+}
+
+/* 在来線3扉：淡いマルーン（あずき色）車体＋アイボリー屋根 */
+.station-stage[data-livery="hankyu"] {
+  --train-roof: #ece5d8;
+  --train-body: linear-gradient(180deg, #b3848c 0%, #9b6c74 72%, #875861 100%);
+  --train-stripe: rgba(244, 236, 222, 0.45);
+  --train-stripe-top: 10%;
+  --train-stripe-height: 3px;
+  --train-door: linear-gradient(180deg, #ab7c84 0%, #91626a 100%);
+  --train-door-border: rgba(94, 58, 65, 0.45);
+  --train-win: rgba(226, 234, 242, 0.55);
+  --train-win-border: rgba(238, 228, 212, 0.5);
+}
+
+/* 在来線3扉：淡い赤車体＋白太帯 */
+.station-stage[data-livery="keikyu-red"] {
+  --train-roof: #c5bcc0;
+  --train-body: linear-gradient(180deg, #e7aaaa 0%, #d89090 72%, #c97d7d 100%);
+  --train-stripe: rgba(255, 251, 248, 0.74);
+  --train-stripe-top: 53%;
+  --train-stripe-height: 12px;
+  --train-door: linear-gradient(180deg, #e1a0a0 0%, #cf8686 100%);
+  --train-door-border: rgba(146, 86, 86, 0.42);
+}
+
+/* 特急・新幹線共通レイアウト（端寄り細め2扉＋連続小窓） */
+.station-stage[data-livery="nankai-southern"] .door-1,
+.station-stage[data-livery="shinkansen"] .door-1,
+.station-stage[data-livery="doctor-yellow"] .door-1,
+.station-stage[data-livery="nankai-southern"] .train-window,
+.station-stage[data-livery="shinkansen"] .train-window,
+.station-stage[data-livery="doctor-yellow"] .train-window {
+  display: none;
+}
+
+.station-stage[data-livery="nankai-southern"] .train-door-pair,
+.station-stage[data-livery="shinkansen"] .train-door-pair,
+.station-stage[data-livery="doctor-yellow"] .train-door-pair {
+  width: 7%;
+}
+
+.station-stage[data-livery="nankai-southern"] .door-0,
+.station-stage[data-livery="shinkansen"] .door-0,
+.station-stage[data-livery="doctor-yellow"] .door-0 {
+  left: 4%;
+}
+
+.station-stage[data-livery="nankai-southern"] .door-2,
+.station-stage[data-livery="shinkansen"] .door-2,
+.station-stage[data-livery="doctor-yellow"] .door-2 {
+  left: auto;
+  right: 4%;
+}
+
+.station-stage[data-livery="nankai-southern"] .train-body::before,
+.station-stage[data-livery="shinkansen"] .train-body::before,
+.station-stage[data-livery="doctor-yellow"] .train-body::before {
+  content: "";
+  position: absolute;
+  left: 15.5%;
+  right: 15.5%;
+  top: var(--exp-win-top, 19%);
+  height: var(--exp-win-height, 26%);
+  border-radius: 2px;
+  background-image: var(--exp-win-pattern);
+  pointer-events: none;
+}
+
+/* 特急2扉：南海サザン風（シルバー＋青＆オレンジ2色帯＋端の斜めアクセント） */
+.station-stage[data-livery="nankai-southern"] {
+  --train-body: linear-gradient(180deg, #eff2f6 0%, #dce3ec 72%, #c9d3de 100%);
+  --train-stripe: linear-gradient(
+    180deg,
+    rgba(46, 86, 188, 0.58) 0% 58%,
+    rgba(255, 255, 255, 0.5) 58% 68%,
+    rgba(242, 144, 28, 0.68) 68% 100%
+  );
+  --train-stripe-top: 52%;
+  --train-stripe-height: 15px;
+  --train-door: linear-gradient(180deg, #e5ebf2 0%, #ccd5e0 100%);
+  --train-win: rgba(145, 174, 204, 0.48);
+  --exp-win-top: 15%;
+  --exp-win-height: 32%;
+  --exp-win-pattern: repeating-linear-gradient(
+    90deg,
+    rgba(138, 168, 198, 0.48) 0 11%,
+    transparent 11% 14.3%
+  );
+}
+
+.station-stage[data-livery="nankai-southern"] .train-body::before {
+  left: 16.8%;
+  right: 15.5%;
+}
+
+.station-stage[data-livery="nankai-southern"] .train-body::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 11.3%;
+  top: 14%;
+  bottom: 28%;
+  width: 8px;
+  transform-origin: bottom left;
+  transform: skewX(-12deg);
+  background: linear-gradient(
+    90deg,
+    rgba(46, 86, 188, 0.56) 0% 58%,
+    rgba(255, 255, 255, 0.5) 58% 68%,
+    rgba(242, 144, 28, 0.64) 68% 100%
+  );
+  pointer-events: none;
+}
+
+/* 新幹線2扉：白車体＋青2本帯＋連続小窓 */
+.station-stage[data-livery="shinkansen"] {
+  --train-roof: #c8d2dc;
+  --train-body: linear-gradient(180deg, #f6f8fa 0%, #e9eef3 72%, #dce3ea 100%);
+  --train-stripe: linear-gradient(
+    180deg,
+    rgba(42, 102, 188, 0.56) 0% 52%,
+    transparent 52% 72%,
+    rgba(42, 102, 188, 0.56) 72% 100%
+  );
+  --train-stripe-top: 52%;
+  --train-stripe-height: 13px;
+  --train-door: linear-gradient(180deg, #eff3f7 0%, #dde4ec 100%);
+  --train-win: rgba(132, 166, 200, 0.48);
+  --exp-win-top: 20%;
+  --exp-win-height: 25%;
+  --exp-win-pattern: repeating-linear-gradient(
+    90deg,
+    rgba(132, 166, 200, 0.5) 0 6.1%,
+    transparent 6.1% 9.1%
+  );
+}
+
+/* レア枠（約5%）：淡いイエロー＋青細帯＋検測車風小窓 */
+.station-stage[data-livery="doctor-yellow"] {
+  --train-roof: #cbc5ae;
+  --train-body: linear-gradient(180deg, #f8ecad 0%, #f0df90 72%, #e4cf78 100%);
+  --train-stripe: rgba(42, 102, 188, 0.62);
+  --train-stripe-top: 54%;
+  --train-stripe-height: 9px;
+  --train-door: linear-gradient(180deg, #f3e49c 0%, #e4cf78 100%);
+  --train-door-border: rgba(162, 140, 74, 0.42);
+  --train-win: rgba(120, 152, 188, 0.52);
+  --exp-win-top: 20%;
+  --exp-win-height: 25%;
+  --exp-win-pattern: repeating-linear-gradient(
+    90deg,
+    rgba(120, 152, 188, 0.52) 0 5.5%,
+    transparent 5.5% 15.5%
+  );
+}
 
 .station-stage[data-train="open"] .door-left,
 .station-stage[data-train="closing-soon"] .door-left {
