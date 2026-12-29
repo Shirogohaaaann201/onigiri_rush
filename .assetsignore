@@ -7,3 +7,4 @@ worker.js
 functions
 schema.sql
 *.md
+plicy/
