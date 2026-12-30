@@ -468,6 +468,21 @@ button:focus-visible {
   font-weight: 800;
   color: var(--ink-muted);
   letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.section-flow-cue {
+  flex: 0 0 auto;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: var(--station-blue);
+  background: #dce8f6;
+  padding: 1px 6px;
+  border-radius: 99px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .station-tag {
@@ -1679,7 +1694,7 @@ button:focus-visible {
   background: var(--nori-green);
 }
 
-/* ===== 3. 炊飯器（全幅・横長1本バー） ===== */
+/* ===== ① 炊飯器（全具材共通の土台・最下段で存在感アップ） ===== */
 .rice-section {
   flex: 0 0 auto;
 }
@@ -1687,14 +1702,14 @@ button:focus-visible {
 .rice-bar-btn {
   position: relative;
   width: 100%;
-  min-height: 46px;
+  min-height: 54px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
-  border-radius: 12px;
-  background: var(--rice-white);
-  border: 2px solid var(--station-blue);
+  padding: 6px 9px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f3f7fb 100%);
+  border: 2.5px solid var(--station-blue);
   box-shadow: 0 3px 0 var(--station-blue-deep);
   transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
@@ -1753,8 +1768,8 @@ button:focus-visible {
 }
 
 .rice-icon {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
 }
 
@@ -1871,9 +1886,9 @@ button:focus-visible {
   flex: 1 1 auto;
 }
 
-/* 鮭・天むすの縦親子コンテナ（同じ色枠で視線を1列にまとめる） */
+/* 鮭・天むすの縦親子コンテナ（上=握る／下=仕込む、下から上への流れ） */
 .ing-col.is-prep-unit {
-  gap: 4px;
+  gap: 6px;
   padding: 3px;
   border-radius: 13px;
   border: 2px solid;
@@ -1889,7 +1904,7 @@ button:focus-visible {
   border-color: rgba(201, 138, 16, 0.6);
 }
 
-/* 上段：仕込みサブボタン（鮭・天むす専用） */
+/* 下段：仕込みサブボタン（鮭・天むす専用・上向き矢印で親と接続） */
 .prep-sub-btn {
   position: relative;
   flex: 0 0 auto;
@@ -1903,6 +1918,26 @@ button:focus-visible {
   background: var(--rice-white);
   border: 2px solid;
   transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.prep-sub-btn::before {
+  content: "▲";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 7px;
+  line-height: 1;
+  color: #fff;
+  background: #963f16;
+  padding: 1px 4px;
+  border-radius: 99px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.prep-tenmusu::before {
+  background: #8a5d07;
 }
 
 .prep-salmon {
@@ -3811,13 +3846,13 @@ button:focus-visible {
   .bench-name { font-size: 11px; }
   .bench-action { font-size: 9px; }
   .bench-trash { width: 22px; height: 22px; }
-  .rice-bar-btn { min-height: 38px; padding: 4px 6px; gap: 6px; }
-  .rice-icon { width: 24px; height: 24px; }
+  .rice-bar-btn { min-height: 44px; padding: 5px 7px; gap: 6px; }
+  .rice-icon { width: 28px; height: 28px; }
   .rice-stock { font-size: 13px; }
   .stock-dots .dot { height: 7px; }
   .rice-action-pill { min-width: 62px; padding: 4px 5px; font-size: 9.5px; }
   .ingredients-section { flex: 1.42 1 0; }
-  .ing-col.is-prep-unit { padding: 2px; gap: 3px; }
+  .ing-col.is-prep-unit { padding: 2px; gap: 5px; }
   .prep-sub-btn { padding: 3px 3px; gap: 2px; }
   .prep-sub-icon { width: 15px; height: 15px; }
   .prep-sub-label { font-size: 8.5px; }
@@ -3864,8 +3899,8 @@ button:focus-visible {
   .customer-person-svg { width: 48px; height: 36px; }
   .customer-slot.is-double .customer-person-svg { height: 30px; }
   .bench-icon { width: 26px; height: 26px; margin-top: 5px; }
-  .rice-bar-btn { min-height: 34px; }
-  .rice-icon { width: 20px; height: 20px; }
+  .rice-bar-btn { min-height: 38px; }
+  .rice-icon { width: 22px; height: 22px; }
   .prep-sub-icon { width: 14px; height: 14px; }
   .make-icon { width: 24px; height: 24px; margin-top: 3px; }
 }
@@ -3874,7 +3909,8 @@ button:focus-visible {
 @media (max-height: 580px) {
   .noren-bar { display: none; }
   .workbenches-section .section-head,
-  .ingredients-section .section-head { display: none; }
+  .ingredients-section .section-head,
+  .rice-section .section-head { display: none; }
   .hud { padding: 3px 6px; gap: 4px; }
   .okome-badge { width: 34px; height: 34px; }
   .okome-svg { width: 30px; height: 30px; }
@@ -3901,8 +3937,8 @@ button:focus-visible {
   .bench-icon { width: 24px; height: 24px; margin-top: 4px; }
   .bench-name { font-size: 10px; }
   .bench-action { font-size: 8.5px; }
-  .rice-bar-btn { min-height: 32px; padding: 3px 6px; gap: 5px; }
-  .rice-icon { width: 20px; height: 20px; }
+  .rice-bar-btn { min-height: 35px; padding: 3px 6px; gap: 5px; }
+  .rice-icon { width: 21px; height: 21px; }
   .rice-stock { font-size: 12px; }
   .stock-dots .dot { height: 6px; }
   .rice-action-pill { min-width: 56px; padding: 3px 5px; font-size: 9px; }

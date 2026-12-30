@@ -505,10 +505,11 @@
         </div>
       </section>
 
-      <!-- 2. 作業台エリア（3枠・ゴミ箱は分離配置） -->
+      <!-- ③ 作業台エリア（3枠・ゴミ箱は分離配置） -->
       <section class="section workbenches-section" id="workbenches-section" aria-label="作業台">
         <div class="section-head">
-          <span class="section-title">作業台（光ったら海苔を巻く）</span>
+          <span class="section-title">③ 巻いて提供（光ったら海苔を巻く）</span>
+          <span class="section-flow-cue" aria-hidden="true">▲ お客さんへ</span>
         </div>
         <div class="workbenches-grid">
           <div class="bench-slot" id="bench-slot-0" data-bench="0" data-state="empty">
@@ -558,32 +559,11 @@
         </div>
       </section>
 
-      <!-- 3. 炊飯器（全具材共通のため横長1本バー） -->
-      <section class="section rice-section" aria-label="炊飯器">
-        <button type="button" class="rice-bar-btn" id="btn-prep-rice" data-prep="rice">
-          <div class="rice-left">
-            <svg class="rice-icon" viewBox="0 0 64 64"><use href="#icon-rice"/></svg>
-            <div class="rice-meta">
-              <span class="rice-name">炊飯器</span>
-              <span class="rice-stock" id="rice-stock-text">3/6</span>
-            </div>
-          </div>
-          <div class="rice-center">
-            <div class="stock-dots" id="rice-dots" aria-hidden="true">
-              <span class="dot is-filled"></span><span class="dot is-filled"></span><span class="dot is-filled"></span>
-              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            </div>
-            <div class="progress-track rice-progress-track"><div class="progress-fill" id="rice-progress"></div></div>
-          </div>
-          <span class="rice-action-pill" id="rice-action-text">炊く +3 (4s)</span>
-          <div class="guide-pointer">▲ ご飯を炊く</div>
-        </button>
-      </section>
-
-      <!-- 4. 具材レーン（4列統一：鮭・天むすは上=仕込み／下=握るの縦親子） -->
+      <!-- ② 具材レーン（4列統一：握るを横一列に揃え、鮭・天むすは下=仕込み／上=握るの縦親子） -->
       <section class="section ingredients-section" aria-label="具材と仕込み">
         <div class="section-head">
-          <span class="section-title" id="ingredients-section-title">具材（鮭・天むすは上で仕込んで下で握る）</span>
+          <span class="section-title" id="ingredients-section-title">② 握る（鮭・天むすは下で仕込む）</span>
+          <span class="section-flow-cue" aria-hidden="true">▲ 作業台へ</span>
         </div>
         <div class="ingredients-grid">
           <!-- 列1：梅（すぐ握れる） -->
@@ -612,8 +592,17 @@
             </button>
           </div>
 
-          <!-- 列3：鮭（縦親子：上=焼く／下=握る） -->
+          <!-- 列3：鮭（縦親子：上=握る／下=焼く） -->
           <div class="ing-col is-prep-unit unit-salmon">
+            <button type="button" class="make-btn make-salmon" id="btn-make-salmon" data-ing="salmon">
+              <span class="order-demand-badge" id="demand-salmon"></span>
+              <span class="make-pt">500</span>
+              <span class="make-fresh-dot" id="make-fresh-salmon">熱</span>
+              <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-salmon"/></svg>
+              <span class="make-name">鮭</span>
+              <span class="make-action" id="make-action-salmon">下で焼く</span>
+              <div class="guide-pointer">▲ 握る！</div>
+            </button>
             <button type="button" class="prep-sub-btn prep-salmon" id="btn-prep-salmon" data-prep="salmon">
               <div class="prep-sub-top">
                 <svg class="prep-sub-icon" viewBox="0 0 64 64"><use href="#icon-prep-salmon"/></svg>
@@ -627,19 +616,19 @@
               <div class="progress-track prep-sub-progress"><div class="progress-fill" id="salmon-progress"></div></div>
               <div class="guide-pointer">▲ 鮭を焼く</div>
             </button>
-            <button type="button" class="make-btn make-salmon" id="btn-make-salmon" data-ing="salmon">
-              <span class="order-demand-badge" id="demand-salmon"></span>
-              <span class="make-pt">500</span>
-              <span class="make-fresh-dot" id="make-fresh-salmon">熱</span>
-              <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-salmon"/></svg>
-              <span class="make-name">鮭</span>
-              <span class="make-action" id="make-action-salmon">上で焼く</span>
-              <div class="guide-pointer">▲ 握る！</div>
-            </button>
           </div>
 
-          <!-- 列4：天むす（縦親子：上=揚げる／下=握る） -->
+          <!-- 列4：天むす（縦親子：上=握る／下=揚げる） -->
           <div class="ing-col is-prep-unit unit-tenmusu">
+            <button type="button" class="make-btn make-tenmusu" id="btn-make-tenmusu" data-ing="tenmusu">
+              <span class="order-demand-badge" id="demand-tenmusu"></span>
+              <span class="make-pt">700</span>
+              <span class="make-fresh-dot" id="make-fresh-tenmusu">熱</span>
+              <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-tenmusu"/></svg>
+              <span class="make-name">天むす</span>
+              <span class="make-action" id="make-action-tenmusu">下で揚げる</span>
+              <div class="guide-pointer">▲ 握る！</div>
+            </button>
             <button type="button" class="prep-sub-btn prep-tenmusu" id="btn-prep-tenmusu" data-prep="tenmusu">
               <div class="prep-sub-top">
                 <svg class="prep-sub-icon" viewBox="0 0 64 64"><use href="#icon-prep-tenmusu"/></svg>
@@ -653,17 +642,34 @@
               <div class="progress-track prep-sub-progress"><div class="progress-fill" id="tenmusu-progress"></div></div>
               <div class="guide-pointer">▲ 揚げる</div>
             </button>
-            <button type="button" class="make-btn make-tenmusu" id="btn-make-tenmusu" data-ing="tenmusu">
-              <span class="order-demand-badge" id="demand-tenmusu"></span>
-              <span class="make-pt">700</span>
-              <span class="make-fresh-dot" id="make-fresh-tenmusu">熱</span>
-              <svg class="make-icon" viewBox="0 0 64 64"><use href="#icon-tenmusu"/></svg>
-              <span class="make-name">天むす</span>
-              <span class="make-action" id="make-action-tenmusu">上で揚げる</span>
-              <div class="guide-pointer">▲ 握る！</div>
-            </button>
           </div>
         </div>
+      </section>
+
+      <!-- ① 炊飯器（全具材共通の土台・最下段に配置） -->
+      <section class="section rice-section" aria-label="炊飯器">
+        <div class="section-head">
+          <span class="section-title">① 炊飯（すべての土台）</span>
+          <span class="section-flow-cue" aria-hidden="true">▲ 握るへ</span>
+        </div>
+        <button type="button" class="rice-bar-btn" id="btn-prep-rice" data-prep="rice">
+          <div class="rice-left">
+            <svg class="rice-icon" viewBox="0 0 64 64"><use href="#icon-rice"/></svg>
+            <div class="rice-meta">
+              <span class="rice-name">炊飯器</span>
+              <span class="rice-stock" id="rice-stock-text">3/6</span>
+            </div>
+          </div>
+          <div class="rice-center">
+            <div class="stock-dots" id="rice-dots" aria-hidden="true">
+              <span class="dot is-filled"></span><span class="dot is-filled"></span><span class="dot is-filled"></span>
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+            <div class="progress-track rice-progress-track"><div class="progress-fill" id="rice-progress"></div></div>
+          </div>
+          <span class="rice-action-pill" id="rice-action-text">炊く +3 (4s)</span>
+          <div class="guide-pointer">▲ ご飯を炊く</div>
+        </button>
       </section>
     </main>
 
@@ -823,7 +829,7 @@
                   <small>揚げる時間6秒<br>在庫は最大2個</small>
                 </div>
               </div>
-              <p class="howto-page-desc">鮭と天むすは上のボタンで仕込み、下のボタンで握ります。仕込み完了から5秒以内に握って提供すると、できたてボーナスで100点追加されます。</p>
+              <p class="howto-page-desc">鮭と天むすは下で仕込み、上で握ります。完了から5秒以内に握って提供すると、できたてボーナスで100点追加されます。</p>
             </div>
 
             <!-- Page 3: 作り置きと廃棄 -->
