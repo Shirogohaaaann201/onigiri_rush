@@ -251,6 +251,21 @@
   </svg>
 
   <div id="app" data-screen="start">
+    <!-- 広告枠：スマホ・狭幅PC用（誤タップ防止のため最上部・操作ボタンと大きく離して配置） -->
+    <div class="ad-placeholder" role="complementary" aria-label="スポンサーリンク">
+      <span class="ad-label" aria-hidden="true">広告</span>
+      <div class="ad-box" id="ad-slot-sp">
+        <!-- admax -->
+        <div class="admax-ads" data-admax-id="9cdeca4fc55867c1213347ae064ac802" style="display:inline-block;"></div>
+        <script type="text/javascript">
+          if (!window.matchMedia('(min-width: 768px) and (min-height: 640px)').matches) {
+            (admaxads = window.admaxads || []).push({admax_id: "9cdeca4fc55867c1213347ae064ac802",type: "banner"});
+          }
+        </script>
+        <!-- admax -->
+      </div>
+    </div>
+
     <!-- のれん装飾 -->
     <div class="noren-bar" aria-hidden="true">
       <div class="noren-flap">お</div>
@@ -672,20 +687,6 @@
         </button>
       </section>
     </main>
-
-    <!-- 広告枠：スマホ・狭幅PC用（忍者AdMax 非同期 320×50 / 操作ボタンと離して配置） -->
-    <footer class="ad-placeholder" aria-label="スポンサーリンク">
-      <div class="ad-box" id="ad-slot-sp">
-        <!-- admax -->
-        <div class="admax-ads" data-admax-id="9cdeca4fc55867c1213347ae064ac802" style="display:inline-block;"></div>
-        <script type="text/javascript">
-          if (!window.matchMedia('(min-width: 768px) and (min-height: 640px)').matches) {
-            (admaxads = window.admaxads || []).push({admax_id: "9cdeca4fc55867c1213347ae064ac802",type: "banner"});
-          }
-        </script>
-        <!-- admax -->
-      </div>
-    </footer>
 
     <!-- 横幅横断カットイン演出（3-2-1 / いらっしゃい！ / タイムアップ！） -->
     <div class="cutin-overlay is-hidden" id="cutin-overlay" data-variant="count" aria-live="assertive">
